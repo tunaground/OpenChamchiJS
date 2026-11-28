@@ -34,6 +34,7 @@ export function usePresence(channel: string, enabled: boolean): UsePresenceResul
     }
 
     let mounted = true;
+    let offConnectionChange: (() => void) | null = null;
 
     const connect = async () => {
       try {
@@ -41,7 +42,7 @@ export function usePresence(channel: string, enabled: boolean): UsePresenceResul
         const subscriber = getSubscriber();
         subscriberRef.current = subscriber;
 
-        subscriber.onConnectionChange((connected) => {
+        offConnectionChange = subscriber.onConnectionChange((connected) => {
           if (mounted) {
             setIsConnected(connected);
           }
@@ -84,6 +85,7 @@ export function usePresence(channel: string, enabled: boolean): UsePresenceResul
 
     return () => {
       mounted = false;
+      offConnectionChange?.();
       if (subscriberRef.current) {
         subscriberRef.current.offPresenceChange(channel);
         subscriberRef.current.leavePresence(channel).catch(() => {

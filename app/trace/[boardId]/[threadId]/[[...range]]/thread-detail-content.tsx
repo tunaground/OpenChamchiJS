@@ -18,6 +18,7 @@ import { AnchorPreview, useAnchorStack } from "@/components/response/AnchorPrevi
 import { ImageAttachment } from "@/components/response/ImageAttachment";
 import { useResponseOptions } from "@/lib/hooks/useResponseOptions";
 import { useChatMode } from "@/lib/hooks/useChatMode";
+import { getInitialSyncedSeq, mergeResponses } from "@/lib/utils/chat-sync";
 import { usePresence } from "@/lib/hooks/usePresence";
 import { CHANNELS } from "@/lib/realtime";
 import { useTranslations } from "next-intl";
@@ -534,7 +535,7 @@ export function ThreadDetailContent({
   // Sync alwaysBottom ref for autoResize callback
   alwaysBottomRef.current = responseOptions.alwaysBottom;
 
-  // Track the current last seq for chat mode
+  // Highest seq known (drives the composer's next number and the gutter width)
   const currentLastSeq = useMemo(() => {
     if (responses.length === 0) return lastSeq;
     return Math.max(lastSeq, ...responses.map((r) => r.seq));
@@ -639,34 +640,37 @@ export function ThreadDetailContent({
     navigateWithFilter(filter, !filterActive);
   }, [navigateWithFilter, filter, filterActive]);
 
-  // Chat mode: handle new responses from realtime
-  const handleNewResponse = useCallback((newResponse: ResponseData & { anonId?: string }) => {
+  // Chat mode: live and fetched responses arrive here, in any order
+  const handleChatResponses = useCallback((incoming: ResponseData[]) => {
     // Apply filter for chat mode if active (only when filterActive is true)
-    if (filterActive && filter) {
-      const matchesUsername = filter.usernames?.includes(newResponse.username);
-      const matchesAuthorId = filter.authorIds?.includes(newResponse.authorId);
-      if (!matchesUsername && !matchesAuthorId) {
-        return; // Skip responses that don't match filter
-      }
-    }
+    const matching =
+      filterActive && filter
+        ? incoming.filter(
+            (r) =>
+              filter.usernames?.includes(r.username) ||
+              filter.authorIds?.includes(r.authorId)
+          )
+        : incoming;
+    if (matching.length === 0) return;
 
-    addResponses((prev) => {
-      // Avoid duplicates
-      if (prev.some((r) => r.id === newResponse.id)) {
-        return prev;
-      }
-      return [...prev, newResponse];
-    });
+    addResponses((prev) => mergeResponses(prev, matching));
   }, [filter, filterActive, addResponses]);
+
+  // Seq the rendered page covers; chat mode fetches from there on
+  const initialSyncedSeq = useMemo(
+    () => getInitialSyncedSeq(currentView, filterActive && !!filter, lastSeq, initialResponses),
+    [currentView, filterActive, filter, lastSeq, initialResponses]
+  );
 
   // Chat mode hook
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { isConnected: _isChatConnected, error: _chatError } = useChatMode(
+  const { isConnected: _isChatConnected, error: _chatError, sync: syncChat } = useChatMode(
     responseOptions.chatMode,
     thread.boardId,
     thread.id,
-    currentLastSeq,
-    handleNewResponse
+    initialSyncedSeq,
+    initialResponses,
+    handleChatResponses
   );
 
   // Presence tracking for user counter (thread level for /trace page)
@@ -1231,7 +1235,7 @@ export function ThreadDetailContent({
             alwaysBottomRef={alwaysBottomRef}
             isAtBottomRef={isAtBottomRef}
             pageEndRef={pageEndRef}
-            onSubmitSuccess={fetchNewResponses}
+            onSubmitSuccess={responseOptions.chatMode ? syncChat : fetchNewResponses}
             onRefresh={handleRefresh}
             refreshing={isRefreshing}
             previewSlot={previewSlot}

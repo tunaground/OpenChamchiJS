@@ -6,7 +6,7 @@ import type { RealtimeSubscriber, PresenceMember } from "../../ports/realtime";
 export class AblySubscriber implements RealtimeSubscriber {
   private client: Ably.Realtime | null = null;
   private channels: Map<string, Ably.RealtimeChannel> = new Map();
-  private connectionCallback: ((connected: boolean) => void) | null = null;
+  private connectionListeners: Set<(connected: boolean) => void> = new Set();
   private presenceCallbacks: Map<string, (count: number) => void> = new Map();
   private tokenUrl: string;
 
@@ -26,20 +26,20 @@ export class AblySubscriber implements RealtimeSubscriber {
 
     return new Promise((resolve, reject) => {
       this.client!.connection.on("connected", () => {
-        this.connectionCallback?.(true);
+        this.notifyConnection(true);
         resolve();
       });
 
       this.client!.connection.on("disconnected", () => {
-        this.connectionCallback?.(false);
+        this.notifyConnection(false);
       });
 
       this.client!.connection.on("suspended", () => {
-        this.connectionCallback?.(false);
+        this.notifyConnection(false);
       });
 
       this.client!.connection.on("failed", (stateChange) => {
-        this.connectionCallback?.(false);
+        this.notifyConnection(false);
         reject(new Error(stateChange.reason?.message || "Connection failed"));
       });
     });
@@ -81,8 +81,17 @@ export class AblySubscriber implements RealtimeSubscriber {
     }
   }
 
-  onConnectionChange(callback: (connected: boolean) => void): void {
-    this.connectionCallback = callback;
+  onConnectionChange(callback: (connected: boolean) => void): () => void {
+    this.connectionListeners.add(callback);
+    return () => {
+      this.connectionListeners.delete(callback);
+    };
+  }
+
+  private notifyConnection(connected: boolean): void {
+    for (const listener of [...this.connectionListeners]) {
+      listener(connected);
+    }
   }
 
   isConnected(): boolean {
