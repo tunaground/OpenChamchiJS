@@ -20,12 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The whole window scrolls instead of the inside of the content pane. The content pane is a sheet a little in from the window's edges, whose rounded top shows at the top of the page and rounded bottom at the end; its toolbar follows you down and sticks to the top of the window. On desktop the content pane's edge looks like glass: a lit rim and a soft, deeper shadow
 - A response's header band has both top corners rounded
 
+- The Swarm `ws` service is updated stop-first instead of start-first. Its channels live in memory, so while two instances ran side by side during an update, responses published to one never reached clients connected to the other. Chat reconnects within a few seconds and fetches what it missed. A running stack may need `docker service update --update-order stop-first --rollback-order stop-first chamchi_ws` once
 - The Swarm healthcheck for the web container asks a new `/api/health` endpoint, which answers without the database, instead of rendering the home page, and waits longer before giving up (15s interval, 10s timeout, 5 tries, 30s start period). A slow database or a busy moment no longer gets a working container killed and restarted. Deploy the new compose file together with an image that has the endpoint: an older image answers 404 and is marked unhealthy
 
 ### Fixed
 
 - AA keeps the same shape on phones as on desktop. Phones shrink the AA font, and the line height now shrinks by the same factor (it used to be a little taller in proportion); AA on phones is a touch smaller than before (11.25px on a 12px line, from 12px on 14px). This applies in responses, in the editors' AA mode and in the archive, whose AA now has the same size and line height as on the board (on desktop its lines were 18px tall, now 16px)
 - Opening an archive board link with a page number (`?page=2`) no longer jumps back to the first page
+- Chat mode no longer leaves a response out in the middle (for example showing 794 right after 792). A response could go missing when the connection dropped for a moment, when two responses were written almost at once and arrived in the wrong order, in the instant between loading the page and subscribing, or when the realtime server missed a publish, and it stayed missing until the page was reloaded. The page now keeps track of how far it has checked with the server and fetches whatever the live channel did not deliver: after connecting and reconnecting, when a response arrives without the one before it, when you come back to the tab or the network returns, after you post, and once a minute
+- In chat mode your own response shows even when the realtime server is unreachable
+- The WebSocket connection keeps retrying after a failed attempt (3s, doubling up to 30s) instead of giving up when the network was still down at the first retry, and a page with chat mode and the user counter opens one connection instead of up to three
+- Turning chat mode off no longer stops the thread's user counter
+- Posting a response no longer waits indefinitely when the WebSocket server does not answer: the publish gives up after 3 seconds and is tried once more
 
 ### Security
 

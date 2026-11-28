@@ -239,12 +239,14 @@ wss.on("connection", (ws) => {
       }
 
       case "unsubscribe": {
+        ws.subscribedChannels.delete(channel);
+        // Presence on the same channel still needs its updates
+        if (ws.presenceChannels.has(channel)) break;
         const subs = channels.get(channel);
         if (subs) {
           subs.delete(ws);
           if (subs.size === 0) channels.delete(channel);
         }
-        ws.subscribedChannels.delete(channel);
         break;
       }
 

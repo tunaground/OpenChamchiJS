@@ -64,10 +64,13 @@ services:
         reservations:
           memory: 128M
       update_config:
-        order: start-first
+        # Channels live in memory, so two instances must never run side by side:
+        # a publish reaching the new one would miss clients still on the old one.
+        # Clients reconnect and fetch what they missed.
+        order: stop-first
         failure_action: rollback
       rollback_config:
-        order: start-first
+        order: stop-first
     healthcheck:
       test: ["CMD", "node", "-e", "const s=require('net').connect(4000,'localhost');s.on('connect',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
       interval: 10s
