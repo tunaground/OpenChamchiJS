@@ -1,25 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import bcrypt from "bcryptjs";
 import { authOptions } from "@/lib/auth";
 import {
   threadBanService,
   ThreadBanServiceError,
 } from "@/lib/services/thread-ban";
-import { threadRepository } from "@/lib/repositories/prisma/thread";
 import { handleServiceError } from "@/lib/api/error-handler";
-
-async function verifyThreadPassword(
-  threadId: number,
-  request: NextRequest
-): Promise<boolean> {
-  const rawPassword = request.headers.get("X-Thread-Password");
-  if (!rawPassword) return false;
-  const password = decodeURIComponent(atob(rawPassword));
-  const thread = await threadRepository.findById(threadId);
-  if (!thread) return false;
-  return bcrypt.compare(password, thread.password);
-}
+import { requireThreadPassword } from "@/lib/api/thread-password";
 
 // DELETE /api/boards/[boardId]/threads/[threadId]/bans/[banId] - 밴 삭제
 export async function DELETE(
@@ -54,10 +41,8 @@ export async function DELETE(
     }
   }
 
-  const passwordValid = await verifyThreadPassword(id, request);
-  if (!passwordValid) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = await requireThreadPassword(id, request);
+  if (denied) return denied;
 
   try {
     const ban = await threadBanService.deleteBanDirect(banId);

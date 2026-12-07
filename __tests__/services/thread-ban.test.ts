@@ -36,6 +36,7 @@ describe("ThreadBanService", () => {
     isBanned: jest.fn(),
     createMany: jest.fn(),
     delete: jest.fn(),
+    deleteMany: jest.fn(),
   });
 
   const createMockThreadRepository = (): jest.Mocked<ThreadRepository> => ({
@@ -411,6 +412,72 @@ describe("ThreadBanService", () => {
 
       await expect(
         service.deleteBanDirect("missing-ban")
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("deleteBans", () => {
+    it("lifts every ban of the thread in one call for a board admin", async () => {
+      const threadBanRepository = createMockThreadBanRepository();
+      const threadRepository = createMockThreadRepository();
+      threadRepository.findById.mockResolvedValue(mockThread);
+      threadBanRepository.deleteMany.mockResolvedValue(2);
+      const service = createThreadBanService({
+        threadBanRepository,
+        threadRepository,
+        roleService: createMockRoleService({
+          canManageBoard: jest.fn().mockResolvedValue(true),
+        }),
+      });
+
+      const result = await service.deleteBans("u1", 1, ["ban-1", "ban-2"]);
+
+      expect(result).toEqual({ count: 2 });
+      expect(threadBanRepository.deleteMany).toHaveBeenCalledWith(1, ["ban-1", "ban-2"]);
+    });
+
+    it("throws FORBIDDEN for a user who cannot manage the board", async () => {
+      const threadBanRepository = createMockThreadBanRepository();
+      const threadRepository = createMockThreadRepository();
+      threadRepository.findById.mockResolvedValue(mockThread);
+      const service = createThreadBanService({
+        threadBanRepository,
+        threadRepository,
+        roleService: createMockRoleService(),
+      });
+
+      await expect(
+        service.deleteBans("u1", 1, ["ban-1"])
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(threadBanRepository.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("deleteBansDirect", () => {
+    it("lifts the bans of that thread only", async () => {
+      const threadBanRepository = createMockThreadBanRepository();
+      const threadRepository = createMockThreadRepository();
+      threadRepository.findById.mockResolvedValue(mockThread);
+      threadBanRepository.deleteMany.mockResolvedValue(1);
+      const service = createThreadBanService({
+        ...baseDeps,
+        threadBanRepository,
+        threadRepository,
+      });
+
+      const result = await service.deleteBansDirect(1, ["ban-1"]);
+
+      expect(result).toEqual({ count: 1 });
+      expect(threadBanRepository.deleteMany).toHaveBeenCalledWith(1, ["ban-1"]);
+    });
+
+    it("throws NOT_FOUND when the thread does not exist", async () => {
+      const threadRepository = createMockThreadRepository();
+      threadRepository.findById.mockResolvedValue(null);
+      const service = createThreadBanService({ ...baseDeps, threadRepository });
+
+      await expect(
+        service.deleteBansDirect(99, ["ban-1"])
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
   });

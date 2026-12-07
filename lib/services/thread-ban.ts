@@ -30,6 +30,12 @@ export interface ThreadBanService {
   createBansDirect(threadId: number, authorIds: string[]): Promise<ThreadBanData[]>;
   deleteBan(adminUserId: string, banId: string): Promise<ThreadBanData>;
   deleteBanDirect(banId: string): Promise<ThreadBanData>;
+  deleteBans(
+    adminUserId: string,
+    threadId: number,
+    banIds: string[]
+  ): Promise<{ count: number }>;
+  deleteBansDirect(threadId: number, banIds: string[]): Promise<{ count: number }>;
 }
 
 interface ThreadBanServiceDeps {
@@ -152,6 +158,26 @@ export function createThreadBanService(
       const result = await threadBanRepository.delete(banId);
 
       return result;
+    },
+
+    async deleteBans(
+      adminUserId: string,
+      threadId: number,
+      banIds: string[]
+    ): Promise<{ count: number }> {
+      const thread = await getThread(threadId);
+      await checkPermissions(adminUserId, thread.boardId);
+      const count = await threadBanRepository.deleteMany(threadId, banIds);
+      return { count };
+    },
+
+    async deleteBansDirect(
+      threadId: number,
+      banIds: string[]
+    ): Promise<{ count: number }> {
+      await getThread(threadId);
+      const count = await threadBanRepository.deleteMany(threadId, banIds);
+      return { count };
     },
   };
 }
