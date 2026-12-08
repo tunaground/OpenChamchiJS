@@ -234,8 +234,16 @@ npx prisma studio      # Open Prisma Studio GUI
 2. Next.js API → DB 저장 → `POST ws-server/publish` (HTTP)
 3. ws-server → WebSocket broadcast → 구독 중인 클라이언트들
 
+#### 누락 복구 (채팅 모드)
+- 실시간 채널은 "빨리 보여 주는" 용도일 뿐 누락·순서 역전이 있을 수 있음 (재연결, 발행 실패, 배포). 완전성은 `useChatMode`의 `sync`(범위 조회)가 보장
+- `syncedSeq` = 서버에 확인을 마친 마지막 seq (`lib/utils/chat-sync.ts`). 화면의 최대 seq가 아님. seq는 스레드 행 잠금 안에서 매겨지므로 seq N이 보이면 그 아래는 전부 커밋된 상태 → 범위 조회 결과에 없는 seq는 숨김/삭제
+- `sync` 시점: 구독 직후(구독 → 조회 순서), 재연결마다, 앞 번호 없이 라이브 응답 도착 시(300ms 대기 후), 탭 복귀/네트워크 복구, 글 작성 후, 60초 주기(탭이 보일 때)
+- 응답은 id로 중복 제거, seq 순으로 병합 (`mergeResponses`). seq 비교로 라이브 응답을 버리지 말 것
+- 구독자(`getSubscriber`)는 싱글턴이고 채팅/접속자 수 훅이 공유: 훅은 자기 구독만 해제하고 `disconnect()`를 부르지 않음. `onConnectionChange`는 여러 리스너를 받고 해제 함수를 반환. 재연결(3초 → 최대 30초)은 어댑터 책임
+- `WsPublisher`: 타임아웃 3초, 네트워크 오류/5xx에 1회 재시도. ws 서비스는 채널이 인메모리라 `stop-first`로 배포 (인스턴스 2개 동시 실행 금지)
+
 #### Hooks
-- `useChatMode` - 채팅 모드 연결/해제 관리
+- `useChatMode` - 채팅 모드 구독 + 누락 복구(`sync`)
 - `usePresence` - 접속자 수 표시
 - 새 응답 알림은 Web Push로 대체됨 (아래 Web Push 섹션)
 

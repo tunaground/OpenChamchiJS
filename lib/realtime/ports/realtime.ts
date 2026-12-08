@@ -57,10 +57,15 @@ export interface RealtimeSubscriber {
   disconnect(): void;
 
   /**
-   * Register a callback for connection state changes
+   * Register a callback for connection state changes. The subscriber is
+   * shared, so several callers can listen at once. `true` is reported for the
+   * first connection and for every reconnection, after the adapter has
+   * restored its subscriptions; messages published while disconnected are not
+   * replayed, so a listener that needs them fetches them itself.
    * @param callback - Function to call when connection state changes
+   * @returns Function that removes the callback
    */
-  onConnectionChange(callback: (connected: boolean) => void): void;
+  onConnectionChange(callback: (connected: boolean) => void): () => void;
 
   /**
    * Check if currently connected
