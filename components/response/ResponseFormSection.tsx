@@ -292,6 +292,8 @@ interface FormLabels {
   submitting: string;
   threadEnded: string;
   foreignIpBlocked: string;
+  ipRangeBlocked: string;
+  verifiedOnly: string;
   writeLocked: string;
   threadBanned: string;
   unknownError: string;
@@ -509,6 +511,8 @@ export function ResponseFormSection({
   const getErrorMessage = (data: { error: string | object }): string => {
     if (typeof data.error === "string") {
       if (data.error === "FOREIGN_IP_BLOCKED") return labels.foreignIpBlocked;
+      if (data.error === "IP_RANGE_BLOCKED") return labels.ipRangeBlocked;
+      if (data.error === "VERIFIED_ONLY") return labels.verifiedOnly;
       if (data.error === "WRITE_LOCKED") return labels.writeLocked;
       if (data.error === "THREAD_BANNED") return labels.threadBanned;
       return data.error;

@@ -45,7 +45,6 @@ describe("ThreadWatchService", () => {
   ): jest.Mocked<GlobalSettingsService> => ({
     get: jest.fn().mockResolvedValue({ ...enabledSettings, ...settings }),
     update: jest.fn(),
-    getCountryCode: jest.fn(),
   });
 
   function setup(settings: Partial<GlobalSettingsData> = {}) {

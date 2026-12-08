@@ -58,6 +58,7 @@ export const globalSettingsRepository: GlobalSettingsRepository = {
       siteTitle?: string;
       siteDescription?: string;
       countryCode?: string;
+      blockedIpRanges?: string;
       homepageContent?: string | null;
       customLinks?: string | null;
       indexCustomHtml?: string | null;
@@ -99,6 +100,9 @@ export const globalSettingsRepository: GlobalSettingsRepository = {
     }
     if (data.countryCode !== undefined) {
       updateData.countryCode = data.countryCode;
+    }
+    if (data.blockedIpRanges !== undefined) {
+      updateData.blockedIpRanges = data.blockedIpRanges;
     }
     if (data.homepageContent !== undefined) {
       updateData.homepageContent = data.homepageContent;

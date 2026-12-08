@@ -42,6 +42,8 @@ interface BoardData {
   responsesPerPage: number;
   maxResponsesPerThread: number;
   blockForeignIp: boolean;
+  blockIpRanges: boolean;
+  verifiedOnly: boolean;
   writeLocked: boolean;
   showUserCount: boolean;
   uploadMaxSize: number;
@@ -78,6 +80,8 @@ interface Labels {
   responsesPerPage: string;
   maxResponsesPerThread: string;
   blockForeignIp: string;
+  blockIpRanges: string;
+  verifiedOnly: string;
   writeLocked: string;
   showUserCount: string;
   uploadMaxSize: string;
@@ -129,6 +133,8 @@ interface FormData {
   responsesPerPage: number;
   maxResponsesPerThread: number;
   blockForeignIp: boolean;
+  blockIpRanges: boolean;
+  verifiedOnly: boolean;
   writeLocked: boolean;
   showUserCount: boolean;
   uploadMaxSize: number;
@@ -143,6 +149,8 @@ const defaultFormData: FormData = {
   responsesPerPage: 50,
   maxResponsesPerThread: 1000,
   blockForeignIp: false,
+  blockIpRanges: false,
+  verifiedOnly: false,
   writeLocked: false,
   showUserCount: false,
   uploadMaxSize: 5,
@@ -173,6 +181,8 @@ export function BoardsContent({ boards: initialBoards, authLabels, sidebarLabels
       responsesPerPage: board.responsesPerPage,
       maxResponsesPerThread: board.maxResponsesPerThread,
       blockForeignIp: board.blockForeignIp,
+      blockIpRanges: board.blockIpRanges,
+      verifiedOnly: board.verifiedOnly,
       writeLocked: board.writeLocked,
       showUserCount: board.showUserCount,
       uploadMaxSize: Math.round(board.uploadMaxSize / (1024 * 1024)),
@@ -243,6 +253,8 @@ export function BoardsContent({ boards: initialBoards, authLabels, sidebarLabels
           responsesPerPage: formData.responsesPerPage,
           maxResponsesPerThread: formData.maxResponsesPerThread,
           blockForeignIp: formData.blockForeignIp,
+          blockIpRanges: formData.blockIpRanges,
+          verifiedOnly: formData.verifiedOnly,
           writeLocked: formData.writeLocked,
           showUserCount: formData.showUserCount,
           uploadMaxSize: formData.uploadMaxSize * 1024 * 1024,
@@ -504,6 +516,42 @@ export function BoardsContent({ boards: initialBoards, authLabels, sidebarLabels
                 />
                 <Label style={{ marginBottom: 0 }}>
                   {labels.blockForeignIp}
+                </Label>
+              </Checkbox>
+            </FormGroup>
+
+            <FormGroup>
+              <Checkbox>
+                <input
+                  type="checkbox"
+                  checked={formData.blockIpRanges}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      blockIpRanges: e.target.checked,
+                    })
+                  }
+                />
+                <Label style={{ marginBottom: 0 }}>
+                  {labels.blockIpRanges}
+                </Label>
+              </Checkbox>
+            </FormGroup>
+
+            <FormGroup>
+              <Checkbox>
+                <input
+                  type="checkbox"
+                  checked={formData.verifiedOnly}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      verifiedOnly: e.target.checked,
+                    })
+                  }
+                />
+                <Label style={{ marginBottom: 0 }}>
+                  {labels.verifiedOnly}
                 </Label>
               </Checkbox>
             </FormGroup>

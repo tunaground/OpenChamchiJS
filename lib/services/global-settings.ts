@@ -9,7 +9,6 @@ import { cached, invalidateCache, CACHE_TAGS } from "@/lib/cache";
 export interface GlobalSettingsService {
   get(): Promise<GlobalSettingsData>;
   update(data: UpdateGlobalSettingsInput): Promise<GlobalSettingsData>;
-  getCountryCode(): Promise<string>;
 }
 
 interface GlobalSettingsServiceDeps {
@@ -69,15 +68,6 @@ export function createGlobalSettingsService(
       }
 
       return result;
-    },
-
-    async getCountryCode(): Promise<string> {
-      const settings = await cached(
-        () => globalSettingsRepository.get(),
-        ["settings"],
-        [CACHE_TAGS.settings]
-      );
-      return settings.countryCode;
     },
   };
 }

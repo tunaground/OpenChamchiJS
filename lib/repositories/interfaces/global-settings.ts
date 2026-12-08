@@ -14,6 +14,7 @@ export interface GlobalSettingsData {
   siteTitle: string;
   siteDescription: string;
   countryCode: string;
+  blockedIpRanges: string;
   homepageContent: string | null;
   customLinks: CustomLink[];
   indexCustomHtml: string | null;
@@ -53,6 +54,7 @@ export interface UpdateGlobalSettingsInput {
   siteTitle?: string;
   siteDescription?: string | null;
   countryCode?: string;
+  blockedIpRanges?: string;
   homepageContent?: string | null;
   customLinks?: CustomLink[];
   indexCustomHtml?: string | null;

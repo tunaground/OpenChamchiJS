@@ -191,6 +191,8 @@ export default async function ThreadDetailPage({ params, searchParams }: Props) 
           close: t("close"),
           unlock: t("unlock"),
           foreignIpBlocked: t("foreignIpBlocked"),
+          ipRangeBlocked: t("ipRangeBlocked"),
+          verifiedOnly: t("verifiedOnly"),
           writeLocked: t("writeLocked"),
           unknownError: t("unknownError"),
           selectImage: t("selectImage"),

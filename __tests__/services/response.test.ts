@@ -24,6 +24,8 @@ describe("ResponseService", () => {
     responsesPerPage: 50,
     maxResponsesPerThread: 1000,
     blockForeignIp: false,
+    blockIpRanges: false,
+    verifiedOnly: false,
     writeLocked: false,
     deleted: false,
     defaultUsername: "anonymous",

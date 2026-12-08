@@ -35,7 +35,6 @@ describe("PushSubscriptionService", () => {
     const globalSettingsService: jest.Mocked<GlobalSettingsService> = {
       get: jest.fn().mockResolvedValue({ ...enabledSettings, ...settings }),
       update: jest.fn(),
-      getCountryCode: jest.fn(),
     };
     const generateVapidKeys = jest.fn().mockReturnValue({ publicKey: "P", privateKey: "S" });
     const service = createPushSubscriptionService({

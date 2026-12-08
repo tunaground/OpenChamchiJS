@@ -5,6 +5,8 @@ export interface BoardData {
   deleted: boolean;
   maxResponsesPerThread: number;
   blockForeignIp: boolean;
+  blockIpRanges: boolean;
+  verifiedOnly: boolean;
   writeLocked: boolean;
   responsesPerPage: number;
   showUserCount: boolean;
@@ -22,6 +24,8 @@ export interface CreateBoardInput {
   defaultUsername: string;
   maxResponsesPerThread?: number;
   blockForeignIp?: boolean;
+  blockIpRanges?: boolean;
+  verifiedOnly?: boolean;
   writeLocked?: boolean;
   responsesPerPage?: number;
   showUserCount?: boolean;
@@ -36,6 +40,8 @@ export interface UpdateBoardInput {
   deleted?: boolean;
   maxResponsesPerThread?: number;
   blockForeignIp?: boolean;
+  blockIpRanges?: boolean;
+  verifiedOnly?: boolean;
   writeLocked?: boolean;
   responsesPerPage?: number;
   showUserCount?: boolean;
@@ -48,6 +54,8 @@ export interface ConfigBoardInput {
   defaultUsername?: string;
   maxResponsesPerThread?: number;
   blockForeignIp?: boolean;
+  blockIpRanges?: boolean;
+  verifiedOnly?: boolean;
   writeLocked?: boolean;
   responsesPerPage?: number;
   showUserCount?: boolean;

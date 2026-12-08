@@ -189,6 +189,8 @@ interface Labels {
   cancel: string;
   creating: string;
   foreignIpBlocked: string;
+  ipRangeBlocked: string;
+  verifiedOnly: string;
   writeLocked: string;
   unknownError: string;
   aaMode: string;
@@ -309,6 +311,12 @@ export function CreateThreadContent({
         }
         if (data.error === "FOREIGN_IP_BLOCKED") {
           return labels.foreignIpBlocked;
+        }
+        if (data.error === "IP_RANGE_BLOCKED") {
+          return labels.ipRangeBlocked;
+        }
+        if (data.error === "VERIFIED_ONLY") {
+          return labels.verifiedOnly;
         }
         if (data.error === "WRITE_LOCKED") {
           return labels.writeLocked;
