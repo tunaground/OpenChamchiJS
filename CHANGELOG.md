@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
 ### Added
 
 - Two more write restrictions a board can turn on, next to the foreign IP block: **Block IP ranges** refuses posts from the IP ranges listed in the site settings (for example mobile carrier ranges), and **Verified accounts only** refuses posts from anyone who is not logged in with a verified account. Logged-in verified accounts (and admins) pass both, as they already pass the foreign IP block; the write lock is unchanged
@@ -280,7 +282,8 @@ Initial tagged release. See git history for details.
 
 ## [0.1.0]
 
-[Unreleased]: https://github.com/tunaground/OpenChamchiJS/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/tunaground/OpenChamchiJS/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/tunaground/OpenChamchiJS/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tunaground/OpenChamchiJS/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tunaground/OpenChamchiJS/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/tunaground/OpenChamchiJS/compare/v0.3.0...v0.3.1
