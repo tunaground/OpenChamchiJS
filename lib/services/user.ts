@@ -4,7 +4,12 @@ import {
 } from "@/lib/services/role";
 import { ROLE, isBoardAdminRole } from "@/lib/auth/roles";
 import { userRepository as defaultUserRepository } from "@/lib/repositories/prisma/user";
-import { UserRepository, UserWithRoles } from "@/lib/repositories/interfaces/user";
+import {
+  UserRepository,
+  UserSearch,
+  UserWithRoles,
+} from "@/lib/repositories/interfaces/user";
+import { hashEmail } from "@/lib/auth/email-hash";
 import { ServiceError, ServiceErrorCode } from "@/lib/services/errors";
 import { DEFAULT_USER_LIMIT } from "@/lib/types/pagination";
 import { invalidateCache, CACHE_TAGS } from "@/lib/cache";
@@ -17,6 +22,13 @@ export class UserServiceError extends ServiceError {
     super(message, code);
     this.name = "UserServiceError";
   }
+}
+
+export function parseUserSearch(search?: string): UserSearch | undefined {
+  const trimmed = search?.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.includes("@")) return { emailHash: hashEmail(trimmed) };
+  return { id: trimmed };
 }
 
 export interface UserService {
@@ -63,7 +75,11 @@ export function createUserService(deps: UserServiceDeps): UserService {
       const offset = (page - 1) * limit;
 
       // Single transaction optimization
-      const { data, total } = await userRepository.findAllWithCount({ limit, offset, search });
+      const { data, total } = await userRepository.findAllWithCount({
+        limit,
+        offset,
+        search: parseUserSearch(search),
+      });
 
       return {
         data,

@@ -40,6 +40,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - `app/manual/` - Manual/documentation page
 - `lib/services/` - Business logic (board, thread, response, role, notice, user, thread-ban, global-settings)
 - `lib/auth/roles.ts` - Code-based role definitions (`ROLE`, `boardAdminRole`, `isBoardAdminRole`, `boardIdFromRole`)
+- `lib/auth/email-hash.ts` - `hashEmail` (HMAC-SHA256 with `EMAIL_HASH_SECRET`, server-only); `adapter.ts` - NextAuth adapter that stores only the email hash; `logger.ts` - NextAuth logger that never prints the OAuth profile
 - `lib/repositories/` - Data access layer (Prisma implementations, interfaces)
 - `lib/schemas/` - Zod validation schemas with input sanitization
 - `lib/api/` - API utilities (auth, csrf, write-restriction-check, write-lock-check, foreign-ip-check (`getClientIp`), error-handler)
@@ -80,6 +81,8 @@ npx prisma studio      # Open Prisma Studio GUI
 ### Authentication & Authorization
 - NextAuth 4 with Google OAuth provider
 - JWT session strategy with Prisma adapter
+- 이메일은 저장하지 않고 `User.emailHash`(HMAC-SHA256, 키는 `EMAIL_HASH_SECRET`)로만 저장. 어댑터는 `lib/auth/adapter.ts`. 세션과 JWT에 담기는 사용자 정보는 `id`뿐이고, `Account`에는 OAuth 토큰을 저장하지 않음. 키를 잃거나 바꾸면 기존 계정이 이메일 검색에 잡히지 않음
+- 어드민 사용자 목록과 응답 관리는 사용자 ID를 보여 주고, 이메일 검색은 전체 주소 완전 일치. 응답 관리에는 사용자 ID 검색 유형이 있음
 - 코드 기반 롤 (`lib/auth/roles.ts`), `User.roles` 칼럼에 문자열 배열로 저장
 - `ADMIN` - 시스템 어드민, 전체 권한
 - `VERIFIED` - 인증 계정, 해외 IP 차단 면역

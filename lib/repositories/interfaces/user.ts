@@ -1,10 +1,8 @@
 export interface UserData {
   id: string;
-  name: string | null;
-  email: string | null;
-  image: string | null;
-  emailVerified: Date | null;
 }
+
+export type UserSearch = { id: string } | { emailHash: string };
 
 export interface UserWithRoles extends UserData {
   roles: string[];
@@ -19,15 +17,15 @@ export interface UserRepository {
   findAll(options?: {
     limit?: number;
     offset?: number;
-    search?: string;
+    search?: UserSearch;
   }): Promise<UserWithRoles[]>;
   findAllWithCount(options?: {
     limit?: number;
     offset?: number;
-    search?: string;
+    search?: UserSearch;
   }): Promise<FindAllWithCountResult>;
   findById(id: string): Promise<UserWithRoles | null>;
-  count(search?: string): Promise<number>;
+  count(search?: UserSearch): Promise<number>;
   setRoles(userId: string, roles: string[]): Promise<void>;
   delete(id: string): Promise<void>;
 }

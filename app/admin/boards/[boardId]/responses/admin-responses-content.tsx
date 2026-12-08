@@ -126,8 +126,6 @@ interface ResponseData {
   username: string;
   authorId: string;
   userId: string | null;
-  userName: string | null;
-  userEmail: string | null;
   ip: string;
   country: string | null;
   content: string;
@@ -142,6 +140,7 @@ interface Labels {
   searchByUsername: string;
   searchByAuthorId: string;
   searchByEmail: string;
+  searchByUserId: string;
   searchByContent: string;
   searchByIp: string;
   ip: string;
@@ -389,6 +388,7 @@ export function AdminResponsesContent({
               <option value="username">{labels.searchByUsername}</option>
               <option value="authorId">{labels.searchByAuthorId}</option>
               <option value="email">{labels.searchByEmail}</option>
+              <option value="userId">{labels.searchByUserId}</option>
               <option value="content">{labels.searchByContent}</option>
               <option value="ip">{labels.searchByIp}</option>
             </SearchSelect>
@@ -441,14 +441,10 @@ export function AdminResponsesContent({
                     >
                       {response.ip}{response.country ? ` [${response.country}]` : ""}
                     </MonoClickable>
-                    {response.userId && response.userEmail ? (
-                      <ClickableUserBadge $tone="accent" onClick={() => handleSearchBy("email", response.userEmail!)}>
-                        {labels.user}: {response.userName ?? response.userId}
+                    {response.userId ? (
+                      <ClickableUserBadge $tone="accent" onClick={() => handleSearchBy("userId", response.userId!)}>
+                        {labels.user}: {response.userId}
                       </ClickableUserBadge>
-                    ) : response.userId ? (
-                      <Badge $tone="accent">
-                        {labels.user}: {response.userName ?? response.userId}
-                      </Badge>
                     ) : (
                       <Muted>{labels.anonymous}</Muted>
                     )}

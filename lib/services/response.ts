@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { hashEmail } from "@/lib/auth/email-hash";
 import {
   roleService as defaultRoleService,
   RoleService,
@@ -14,6 +15,7 @@ import {
   UpdateResponseInput,
   ResponseFilter,
   AdminResponseCursor,
+  AdminResponseFilter,
   ContentSearchCursor,
 } from "@/lib/repositories/interfaces/response";
 import { ThreadRepository } from "@/lib/repositories/interfaces/thread";
@@ -37,7 +39,7 @@ export type ResponseRangeType =
   | { type: "single"; seq: number }
   | { type: "range"; startSeq: number; endSeq: number; limit?: number };
 
-export type SearchType = "username" | "authorId" | "email" | "content" | "ip";
+export type SearchType = "username" | "authorId" | "email" | "userId" | "content" | "ip";
 
 export interface FindByBoardIdResult {
   data: ResponseWithUser[];
@@ -249,7 +251,10 @@ export function createResponseService(deps: ResponseServiceDeps): ResponseServic
         includeDeleted?: boolean;
       }
     ): Promise<FindByBoardIdResult> {
-      const { limit = 100, searchType, search, cursor, includeDeleted = false } = options ?? {};
+      const { limit = 100, searchType, search: rawSearch, cursor, includeDeleted = false } = options ?? {};
+      // A whitespace-only search is no search at all
+      const trimmed = rawSearch?.trim();
+      const search = trimmed ? rawSearch : undefined;
 
       // Content search uses chunked cursor-based search (with scanned count)
       if (searchType === "content" && search) {
@@ -273,7 +278,12 @@ export function createResponseService(deps: ResponseServiceDeps): ResponseServic
       }
 
       // Other searches use cursor-based pagination
-      const filter = searchType && search ? { [searchType]: search } : undefined;
+      let filter: AdminResponseFilter | undefined;
+      if (searchType && search) {
+        if (searchType === "email") filter = { emailHash: hashEmail(trimmed!) };
+        else if (searchType === "userId") filter = { userId: trimmed! };
+        else filter = { [searchType]: search };
+      }
 
       const result = await responseRepository.findByBoardIdCursor(boardId, {
         limit,

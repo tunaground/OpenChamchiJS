@@ -1,4 +1,5 @@
-import { createUserService } from "@/lib/services/user";
+import { createUserService, parseUserSearch } from "@/lib/services/user";
+import { hashEmail } from "@/lib/auth/email-hash";
 import { RoleService } from "@/lib/services/role";
 import { UserRepository, UserWithRoles } from "@/lib/repositories/interfaces/user";
 
@@ -35,14 +36,41 @@ function createMockRoleService(overrides = {}) {
 function createMockUser(overrides?: Partial<UserWithRoles>): UserWithRoles {
   return {
     id: "user-1",
-    name: "Test User",
-    email: "test@example.com",
-    image: null,
-    emailVerified: null,
     roles: [],
     ...overrides,
   };
 }
+
+describe("parseUserSearch", () => {
+  const originalSecret = process.env.EMAIL_HASH_SECRET;
+
+  beforeEach(() => {
+    process.env.EMAIL_HASH_SECRET = "test-secret";
+  });
+
+  afterEach(() => {
+    if (originalSecret === undefined) {
+      delete process.env.EMAIL_HASH_SECRET;
+    } else {
+      process.env.EMAIL_HASH_SECRET = originalSecret;
+    }
+  });
+
+  it("returns undefined for empty or blank input", () => {
+    expect(parseUserSearch(undefined)).toBeUndefined();
+    expect(parseUserSearch("   ")).toBeUndefined();
+  });
+
+  it("hashes input that contains @", () => {
+    expect(parseUserSearch(" User@Example.com ")).toEqual({
+      emailHash: hashEmail("user@example.com"),
+    });
+  });
+
+  it("treats anything else as a user id", () => {
+    expect(parseUserSearch(" cm123abc ")).toEqual({ id: "cm123abc" });
+  });
+});
 
 describe("UserService", () => {
   let userRepo: jest.Mocked<UserRepository>;
@@ -79,14 +107,37 @@ describe("UserService", () => {
       );
     });
 
-    it("applies search filter", async () => {
+    it("passes the parsed search to the repository", async () => {
+      const originalSecret = process.env.EMAIL_HASH_SECRET;
+      process.env.EMAIL_HASH_SECRET = "test-secret";
+      try {
+        roleService.isAdmin.mockResolvedValue(true);
+        userRepo.findAllWithCount.mockResolvedValue({ data: [], total: 0 });
+
+        await service.findAll("requester-id", { search: "User@Example.com" });
+
+        expect(userRepo.findAllWithCount).toHaveBeenCalledWith(
+          expect.objectContaining({
+            search: { emailHash: hashEmail("user@example.com") },
+          })
+        );
+      } finally {
+        if (originalSecret === undefined) {
+          delete process.env.EMAIL_HASH_SECRET;
+        } else {
+          process.env.EMAIL_HASH_SECRET = originalSecret;
+        }
+      }
+    });
+
+    it("searches by user id when the input has no @", async () => {
       roleService.isAdmin.mockResolvedValue(true);
       userRepo.findAllWithCount.mockResolvedValue({ data: [], total: 0 });
 
-      await service.findAll("requester-id", { search: "test" });
+      await service.findAll("requester-id", { search: "cm123abc" });
 
       expect(userRepo.findAllWithCount).toHaveBeenCalledWith(
-        expect.objectContaining({ search: "test" })
+        expect.objectContaining({ search: { id: "cm123abc" } })
       );
     });
 

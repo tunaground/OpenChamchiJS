@@ -74,7 +74,7 @@ export default function LoginPage() {
     return (
       <Container>
         <Card>
-          <Title>{session.user?.name || session.user?.email}</Title>
+          <Title>{t("loggedIn")}</Title>
           <Button onClick={() => signOutWithPush({ callbackUrl: "/" })}>
             {tCommon("logout")}
           </Button>
