@@ -8,7 +8,8 @@ import { ResponseFilter } from "@/lib/repositories/interfaces/response";
 import { boardService, BoardServiceError } from "@/lib/services/board";
 import { roleService } from "@/lib/services/role";
 import { globalSettingsService } from "@/lib/services/global-settings";
-import { checkForeignIpBlocked, getClientIp } from "@/lib/api/foreign-ip-check";
+import { getClientIp } from "@/lib/api/foreign-ip-check";
+import { checkWriteRestrictions } from "@/lib/api/write-restriction-check";
 import { checkWriteLocked } from "@/lib/api/write-lock-check";
 import { handleServiceError } from "@/lib/api/error-handler";
 import { preparse, preprocess, stringifyPreprocessed } from "@/lib/tom";
@@ -199,11 +200,9 @@ export async function POST(
   try {
     const board = await boardService.findById(boardId);
 
-    // Check foreign IP block
-    const foreignIpBlocked = await checkForeignIpBlocked(request, board);
-    if (foreignIpBlocked) {
-      return foreignIpBlocked;
-    }
+    // Check write restrictions (foreign IP, IP ranges, verified-only)
+    const restricted = await checkWriteRestrictions(request, board);
+    if (restricted) return restricted;
 
     // Check write lock
     const writeLocked = await checkWriteLocked(request, board);

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Two more write restrictions a board can turn on, next to the foreign IP block: **Block IP ranges** refuses posts from the IP ranges listed in the site settings (for example mobile carrier ranges), and **Verified accounts only** refuses posts from anyone who is not logged in with a verified account. Logged-in verified accounts (and admins) pass both, as they already pass the foreign IP block; the write lock is unchanged
+- Site settings have a **Blocked IP ranges** list: one IPv4 or IPv6 address or CIDR range per line, with `#` starting a comment. A line that cannot be read is refused on save, with its line number
 - Choose the font for text and menus in Settings: three sans-serif fonts (Pretendard, IBM Plex Sans KR, Noto Sans KR), three serif fonts (Noto Serif KR, Nanum Myeongjo, Gowun Batang), two monospace fonts (Nanum Gothic Coding, D2Coding) or your device's own font. The choice is kept on the device and only the chosen font is downloaded. AA and dice/calc results keep their own fonts
 - Drag an image onto the response or new-thread editor to attach it, replacing any image already attached. Only the first image of several is taken, and files that are not images or are over the board's size limit are turned away with a short note by the image button. Dropping a file elsewhere on the page no longer opens it in place of what you were writing
 - Threads with alerts in the sidebar show an exclamation mark when someone else has responded since you last looked at them, even with alerts turned off for that thread or entirely. An arriving alert marks the thread right away; coming back to the site after a while refreshes the list

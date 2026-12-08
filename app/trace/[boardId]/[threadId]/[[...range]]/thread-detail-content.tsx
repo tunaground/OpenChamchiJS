@@ -352,6 +352,8 @@ interface Labels {
   close: string;
   unlock: string;
   foreignIpBlocked: string;
+  ipRangeBlocked: string;
+  verifiedOnly: string;
   writeLocked: string;
   unknownError: string;
   selectImage: string;

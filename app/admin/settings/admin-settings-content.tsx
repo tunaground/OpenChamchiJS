@@ -61,6 +61,18 @@ const TextArea = styled(Textarea)`
   min-height: 20rem;
 `;
 
+const RangesTextArea = styled(Textarea)`
+  min-height: 16rem;
+  font-family: ${(props) => props.theme.fontMono};
+`;
+
+const FieldError = styled.p`
+  margin-top: 0.6rem;
+  font-size: 1.3rem;
+  line-height: 1.5;
+  color: ${(props) => props.theme.error};
+`;
+
 const Description = styled.p`
   margin-top: 0.6rem;
   font-size: 1.3rem;
@@ -211,6 +223,9 @@ interface Labels {
   countryCode: string;
   countryCodePlaceholder: string;
   countryCodeDescription: string;
+  blockedIpRanges: string;
+  blockedIpRangesDescription: string;
+  blockedIpRangesInvalid: string;
   homepageContent: string;
   homepageContentPlaceholder: string;
   homepageContentDescription: string;
@@ -260,6 +275,7 @@ interface AdminSettingsContentProps {
     siteTitle: string;
     siteDescription: string;
     countryCode: string;
+    blockedIpRanges: string;
     homepageContent: string | null;
     customLinks: CustomLink[];
     indexCustomHtml: string | null;
@@ -311,6 +327,8 @@ export function AdminSettingsContent({
   const [siteTitle, setSiteTitle] = useState(initialSettings.siteTitle);
   const [siteDescription, setSiteDescription] = useState(initialSettings.siteDescription);
   const [countryCode, setCountryCode] = useState(initialSettings.countryCode);
+  const [blockedIpRanges, setBlockedIpRanges] = useState(initialSettings.blockedIpRanges);
+  const [blockedIpRangesError, setBlockedIpRangesError] = useState<string | null>(null);
   const [homepageContent, setHomepageContent] = useState(initialSettings.homepageContent ?? "");
   const [indexCustomHtml, setIndexCustomHtml] = useState(initialSettings.indexCustomHtml ?? "");
   const [threadCustomHtml, setThreadCustomHtml] = useState(initialSettings.threadCustomHtml ?? "");
@@ -383,6 +401,7 @@ export function AdminSettingsContent({
     if (!canUpdate) return;
     setLoading(true);
     setSaved(false);
+    setBlockedIpRangesError(null);
     try {
       const res = await fetch("/api/settings", {
         method: "PUT",
@@ -391,6 +410,7 @@ export function AdminSettingsContent({
           siteTitle,
           siteDescription: siteDescription || null,
           countryCode: countryCode.toUpperCase(),
+          blockedIpRanges,
           homepageContent: homepageContent || null,
           indexCustomHtml: indexCustomHtml || null,
           threadCustomHtml: threadCustomHtml || null,
@@ -426,6 +446,18 @@ export function AdminSettingsContent({
       if (res.ok) {
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
+      } else if (res.status === 400) {
+        const data = await res.json().catch(() => null);
+        const message: unknown = data?.error?.fieldErrors?.blockedIpRanges?.[0];
+        const prefix = "INVALID_IP_RANGES:";
+        if (typeof message === "string" && message.startsWith(prefix)) {
+          setBlockedIpRangesError(
+            labels.blockedIpRangesInvalid.replace(
+              "{lines}",
+              message.slice(prefix.length).split(",").join(", ")
+            )
+          );
+        }
       }
     } finally {
       setLoading(false);
@@ -535,6 +567,22 @@ export function AdminSettingsContent({
             disabled={!canUpdate}
           />
           <Description>{labels.countryCodeDescription}</Description>
+        </FormGroup>
+
+        <FormGroup>
+          <Label htmlFor="blockedIpRanges">{labels.blockedIpRanges}</Label>
+          <RangesTextArea
+            id="blockedIpRanges"
+            value={blockedIpRanges}
+            onChange={(e) => setBlockedIpRanges(e.target.value)}
+            placeholder={"39.7.0.0/16 # SKT\n2001:2d8::/32"}
+            rows={8}
+            spellCheck={false}
+            maxLength={20000}
+            disabled={!canUpdate}
+          />
+          {blockedIpRangesError && <FieldError role="alert">{blockedIpRangesError}</FieldError>}
+          <Description>{labels.blockedIpRangesDescription}</Description>
         </FormGroup>
 
         <FormGroup>
@@ -1085,6 +1133,7 @@ export function AdminSettingsContent({
               {labels.save}
             </Button>
             {saved && <SuccessMessage>{labels.saved}</SuccessMessage>}
+            {blockedIpRangesError && <FieldError role="alert">{blockedIpRangesError}</FieldError>}
           </div>
         )}
       </Container>

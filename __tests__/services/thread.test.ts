@@ -23,6 +23,8 @@ describe("ThreadService", () => {
     deleted: false,
     maxResponsesPerThread: 1000,
     blockForeignIp: false,
+    blockIpRanges: false,
+    verifiedOnly: false,
     writeLocked: false,
     responsesPerPage: 50,
     showUserCount: false,

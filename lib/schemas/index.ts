@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isAllowedPushEndpoint } from "@/lib/push/endpoint";
+import { parseIpRanges } from "@/lib/ip-ranges";
 
 // Utility functions for input sanitization
 export function removeControlCharacters(input: string): string {
@@ -51,6 +52,8 @@ export const createBoardSchema = z.object({
   defaultUsername: sanitizedTrimmedString.pipe(z.string().min(1).max(60)).default("noname"),
   maxResponsesPerThread: z.number().int().positive().optional(),
   blockForeignIp: z.boolean().optional(),
+  blockIpRanges: z.boolean().optional(),
+  verifiedOnly: z.boolean().optional(),
   writeLocked: z.boolean().optional(),
   responsesPerPage: z.number().int().positive().optional(),
   showUserCount: z.boolean().optional(),
@@ -63,6 +66,8 @@ export const updateBoardSchema = z.object({
   deleted: z.boolean().optional(),
   maxResponsesPerThread: z.number().int().positive().optional(),
   blockForeignIp: z.boolean().optional(),
+  blockIpRanges: z.boolean().optional(),
+  verifiedOnly: z.boolean().optional(),
   writeLocked: z.boolean().optional(),
   responsesPerPage: z.number().int().positive().optional(),
   showUserCount: z.boolean().optional(),
@@ -75,6 +80,8 @@ export const configBoardSchema = z.object({
   defaultUsername: sanitizedTrimmedString.pipe(z.string().min(1).max(60)).optional(),
   maxResponsesPerThread: z.number().int().positive().optional(),
   blockForeignIp: z.boolean().optional(),
+  blockIpRanges: z.boolean().optional(),
+  verifiedOnly: z.boolean().optional(),
   writeLocked: z.boolean().optional(),
   responsesPerPage: z.number().int().positive().optional(),
   showUserCount: z.boolean().optional(),
@@ -149,10 +156,26 @@ const customLinkSchema = z.object({
   url: z.string().url(),
 });
 
+// Blocked IP ranges: one IP or CIDR per line. Bad lines are refused by line
+// number so a typo cannot silently leave a range unblocked.
+const blockedIpRangesSchema = z
+  .string()
+  .max(20000)
+  .superRefine((text, ctx) => {
+    const { invalidLines } = parseIpRanges(text);
+    if (invalidLines.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: `INVALID_IP_RANGES:${invalidLines.join(",")}`,
+      });
+    }
+  });
+
 export const updateSettingsSchema = z.object({
   siteTitle: z.string().min(1).max(100).optional(),
   siteDescription: z.string().max(500).optional().nullable(),
   countryCode: z.string().length(2).toUpperCase().optional(),
+  blockedIpRanges: blockedIpRangesSchema.optional(),
   homepageContent: z.string().max(50000).optional().nullable(),
   customLinks: z.array(customLinkSchema).max(20).optional(),
   indexCustomHtml: z.string().max(50000).optional().nullable(),

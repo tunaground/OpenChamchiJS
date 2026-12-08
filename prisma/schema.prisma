@@ -118,6 +118,7 @@ model GlobalSettings {
   siteTitle       String   @default("OpenChamchiJS")
   siteDescription String   @default("OpenChamchiJS - Open Source Forum")
   countryCode     String   @default("KR") // ISO 3166-1 alpha-2 country code
+  blockedIpRanges String   @default("") // Blocked IP ranges: one IP or CIDR per line, # starts a comment
   homepageContent  String?  @db.Text
   customLinks      String?  @db.Text // JSON array of {id, label, url}
   indexCustomHtml  String?  @db.Text // Custom HTML for board index pages (below notices)
@@ -160,6 +161,8 @@ model Board {
   deleted               Boolean    @default(false)
   maxResponsesPerThread Int        @default(1000)
   blockForeignIp        Boolean    @default(false)
+  blockIpRanges         Boolean    @default(false)
+  verifiedOnly          Boolean    @default(false)
   writeLocked           Boolean    @default(false)
   responsesPerPage      Int        @default(50)
   showUserCount         Boolean    @default(false)

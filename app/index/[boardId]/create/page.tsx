@@ -63,6 +63,8 @@ export default async function CreateThreadPage({ params }: Props) {
           cancel: t("cancel"),
           creating: t("creating"),
           foreignIpBlocked: t("foreignIpBlocked"),
+          ipRangeBlocked: t("ipRangeBlocked"),
+          verifiedOnly: t("verifiedOnly"),
           writeLocked: t("writeLocked"),
           unknownError: t("unknownError"),
           aaMode: t("aaMode"),

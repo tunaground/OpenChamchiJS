@@ -42,7 +42,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - `lib/auth/roles.ts` - Code-based role definitions (`ROLE`, `boardAdminRole`, `isBoardAdminRole`, `boardIdFromRole`)
 - `lib/repositories/` - Data access layer (Prisma implementations, interfaces)
 - `lib/schemas/` - Zod validation schemas with input sanitization
-- `lib/api/` - API utilities (auth, csrf, foreign-ip-check, write-lock-check, error-handler)
+- `lib/api/` - API utilities (auth, csrf, write-restriction-check, write-lock-check, foreign-ip-check (`getClientIp`), error-handler)
 - `lib/tom/` - TOM (Tunaground Object Markup) parser/renderer
 - `lib/theme/` - Theme definitions (light, dark) and global styles
 - `lib/store/` - Zustand stores (theme, font, sidebar, responseOptions, threadResponseOptions)
@@ -55,6 +55,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - `lib/types/` - Type definitions (pagination, response-range)
 - `lib/cache.ts` - Tag-based cache invalidation (unstable_cache wrapper)
 - `lib/ip.ts` - GeoIP detection (MaxMind GeoLite2)
+- `lib/ip-ranges.ts` - Blocked IP range list parsing/matching (IPv4/IPv6 CIDR, `net.BlockList`)
 - `components/layout/` - PageLayout, Toolbar, Sidebar, buttons
 - `components/thread/` - Thread page chrome (opener, view/filter bars, toolbar actions, composer dock)
 - `components/sidebar/` - AdminSidebar, AdminBoardSidebar, BoardListSidebar, TraceSidebar
@@ -107,7 +108,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - Content max width: `props.theme.contentMaxWidth` (96rem) via `components/layout/PageContainer` (centered) for every page except thread views, which use the full width
 
 ### Board System
-- **Board** - 게시판 설정 (threadsPerPage, responsesPerPage, blockForeignIp, writeLocked, uploadMaxSize, uploadMimeTypes, showUserCount 등)
+- **Board** - 게시판 설정 (threadsPerPage, responsesPerPage, blockForeignIp, blockIpRanges, verifiedOnly, writeLocked, uploadMaxSize, uploadMimeTypes, showUserCount 등)
 - **Thread** - 글타래, `password`는 Response 삭제용 (bcryptjs로 해시 저장), `top` 플래그로 상단 고정
 - **Response** - 스레드 응답, `seq` 0번이 스레드 본문 (작성자), `attachment`로 이미지 첨부
 - **Notice** - 공지사항, `boardId`가 null이면 전역 공지, pinned 지원
@@ -117,6 +118,8 @@ npx prisma studio      # Open Prisma Studio GUI
 - `userId` - 로그인 사용자만 저장 (optional)
 - `Thread.updatedAt` - 새 Response 추가 시 수동 갱신 (범프)
 - `blockForeignIp` - 외국 IP 차단, `VERIFIED` 롤이면 허용
+- `blockIpRanges` - 전역 차단 대역(`GlobalSettings.blockedIpRanges`)에 속한 IP 차단, `VERIFIED` 롤이면 허용
+- `verifiedOnly` - 로그인 + `VERIFIED` 계정만 글쓰기 (비로그인, 미인증 로그인 계정 모두 차단)
 - `writeLocked` - 쓰기 잠금, `ADMIN` 또는 해당 게시판 어드민이면 허용
 - Tripcode 지원 - 사용자명에 `#` 포함 시 트립코드 생성
 
@@ -175,6 +178,13 @@ npx prisma studio      # Open Prisma Studio GUI
 |------|------|------|
 | Thread | 권한만 | 권한만 |
 | Response | 권한만 | 권한 또는 비밀번호 |
+
+### Write Restrictions
+- 스레드 생성과 응답 생성 API가 `checkWriteRestrictions` (`lib/api/write-restriction-check.ts`) → `checkWriteLocked` 순으로 검사
+- 로그인 + `VERIFIED`(또는 `ADMIN`)는 아래 세 차단을 모두 통과. 게시판 어드민 롤은 통과 조건이 아님
+- 그 외에는 게시판에 켜진 차단을 해외 IP(`FOREIGN_IP_BLOCKED`) → IP 대역(`IP_RANGE_BLOCKED`) → 인증 전용(`VERIFIED_ONLY`) 순으로 검사해 처음 걸린 것으로 403
+- `GlobalSettings.blockedIpRanges`: 한 줄에 IP 또는 CIDR 하나, `#` 뒤는 주석. 잘못된 줄은 저장 시 `INVALID_IP_RANGES:<줄 번호>`로 거부 (`updateSettingsSchema`). 목록이 비었거나 IP를 읽을 수 없으면 차단하지 않음
+- `lib/schemas`는 `lib/ip-ranges`(`node:net`)를 import하므로 클라이언트 컴포넌트에서 import하지 말 것
 
 ### Foreign IP Blocking
 - `blockForeignIp` 보드 설정 활성화 시 외국 IP 차단
