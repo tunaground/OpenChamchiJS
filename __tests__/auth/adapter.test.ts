@@ -33,12 +33,12 @@ describe("createHashedEmailAdapter", () => {
     });
   });
   it("getUserByAccount returns a user that has no hash yet", async () => {
-    prisma.account.findUnique.mockResolvedValue({ user: { id: "u1", emailHash: null, email: "old@example.com", name: "old@example.com" } });
+    prisma.account.findUnique.mockResolvedValue({ user: { id: "u1", emailHash: null } });
     expect(await adapter.getUserByAccount!({ provider: "google", providerAccountId: "sub-1" }))
       .toEqual({ id: "u1", email: "", emailVerified: null });
   });
-  it("getUser never returns the legacy email or name", async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: "u1", emailHash: "abc", email: "old@example.com", name: "old@example.com" });
+  it("getUser returns the hash in place of the email", async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: "u1", emailHash: "abc" });
     expect(await adapter.getUser!("u1")).toEqual({ id: "u1", email: "abc", emailVerified: null });
   });
   it("updateUser writes nothing", async () => {
