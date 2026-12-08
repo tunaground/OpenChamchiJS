@@ -575,7 +575,7 @@ export function AdminSettingsContent({
             id="blockedIpRanges"
             value={blockedIpRanges}
             onChange={(e) => setBlockedIpRanges(e.target.value)}
-            placeholder={"39.7.0.0/16 # SKT\n2001:2d8::/32"}
+            placeholder={"203.0.113.0/24 # memo\n2001:db8::/32"}
             rows={8}
             spellCheck={false}
             maxLength={20000}
