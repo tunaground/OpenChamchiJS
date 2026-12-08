@@ -5,7 +5,8 @@ export type ServiceErrorCode =
   | "BAD_REQUEST"
   | "CONFLICT"
   | "WATCH_LIMIT_EXCEEDED"
-  | "FEATURE_DISABLED";
+  | "FEATURE_DISABLED"
+  | "TOO_MANY_REQUESTS";
 
 /**
  * Base error class for all service errors.

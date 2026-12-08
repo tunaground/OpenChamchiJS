@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { getServerSession } from "next-auth";
-import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { authOptions } from "@/lib/auth";
 import { responseService, ResponseServiceError } from "@/lib/services/response";
@@ -11,11 +10,13 @@ import { globalSettingsService } from "@/lib/services/global-settings";
 import { getClientIp } from "@/lib/api/foreign-ip-check";
 import { checkWriteRestrictions } from "@/lib/api/write-restriction-check";
 import { checkWriteLocked } from "@/lib/api/write-lock-check";
-import { handleServiceError } from "@/lib/api/error-handler";
+import { handleServiceError, passwordGateBusyResponse } from "@/lib/api/error-handler";
+import { passwordGate, isPasswordGateBusy } from "@/lib/auth/password-gate";
 import { preparse, preprocess, stringifyPreprocessed } from "@/lib/tom";
 import { threadRepository } from "@/lib/repositories/prisma/thread";
 import { userRepository } from "@/lib/repositories/prisma/user";
-import { createResponseSchema } from "@/lib/schemas";
+import { createResponseSchema, bulkResponseVisibilitySchema } from "@/lib/schemas";
+import { validateOrigin } from "@/lib/api/csrf";
 import { getPublisher, isRealtimeEnabled } from "@/lib/realtime/publisher";
 import { CHANNELS, EVENTS } from "@/lib/realtime";
 import { getStorage, isStorageEnabled, StorageError } from "@/lib/storage";
@@ -73,7 +74,7 @@ export async function GET(
     if (includeHidden && password) {
       const thread = await threadRepository.findById(id);
       if (thread) {
-        passwordValid = await bcrypt.compare(password, thread.password);
+        passwordValid = await passwordGate.verify(password, thread.password);
       }
     }
 
@@ -133,6 +134,9 @@ export async function GET(
   } catch (error) {
     if (error instanceof ResponseServiceError) {
       return handleServiceError(error);
+    }
+    if (isPasswordGateBusy(error)) {
+      return passwordGateBusyResponse();
     }
     throw error;
   }
@@ -332,6 +336,51 @@ export async function POST(
     }
     if (error instanceof BoardServiceError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    throw error;
+  }
+}
+
+// PATCH /api/boards/[boardId]/threads/[threadId]/responses - 응답 일괄 숨김/복구 (권한 또는 비밀번호)
+// One request and one credential check for a whole selection.
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ boardId: string; threadId: string }> }
+) {
+  const csrfError = validateOrigin(request);
+  if (csrfError) return csrfError;
+
+  const { threadId } = await params;
+  const id = parseInt(threadId, 10);
+  if (isNaN(id)) {
+    return NextResponse.json({ error: "Invalid thread ID" }, { status: 400 });
+  }
+
+  const parsed = bulkResponseVisibilitySchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+  const { ids, visible, password } = parsed.data;
+
+  let auth: { userId: string } | { password: string };
+  if (password) {
+    auth = { password };
+  } else {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    auth = { userId: session.user.id };
+  }
+
+  try {
+    const result = await responseService.setVisibleMany(auth, id, ids, visible);
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof ResponseServiceError) {
+      return handleServiceError(error);
     }
     throw error;
   }

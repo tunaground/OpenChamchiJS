@@ -267,6 +267,14 @@ export const responseRepository: ResponseRepository = {
     return prisma.response.update({ where: { id }, data });
   },
 
+  async setVisibleMany(threadId: number, ids: string[], visible: boolean): Promise<number> {
+    const result = await prisma.response.updateMany({
+      where: { id: { in: ids }, threadId, seq: { gt: 0 }, deleted: false },
+      data: { visible },
+    });
+    return result.count;
+  },
+
   async delete(id: string): Promise<ResponseData> {
     return prisma.response.update({
       where: { id },
