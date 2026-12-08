@@ -13,6 +13,7 @@
   },
   "login": {
     "title": "Login",
+    "loggedIn": "You are signed in",
     "googleButton": "Login with Google"
   },
   "setup": {
@@ -350,6 +351,7 @@
     "searchByUsername": "Username",
     "searchByAuthorId": "Author ID",
     "searchByEmail": "Email",
+    "searchByUserId": "User ID",
     "searchByContent": "Content",
     "searchByIp": "IP",
     "ip": "IP",
@@ -424,13 +426,11 @@
   },
   "adminUsers": {
     "title": "User Management",
-    "name": "Name",
-    "email": "Email",
     "actions": "Actions",
     "delete": "Delete",
     "noUsers": "No users registered.",
     "noResults": "No results found.",
-    "searchPlaceholder": "Search by name or email",
+    "searchPlaceholder": "Full email address or user ID",
     "searchButton": "Search",
     "confirmDelete": "Are you sure you want to delete this user?",
     "cancel": "Cancel",

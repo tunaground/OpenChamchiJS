@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import styled from "styled-components";
 import { Pagination } from "@/components/Pagination";
@@ -47,21 +46,6 @@ const CardRoles = styled.div`
   &:empty {
     display: none;
   }
-`;
-
-const Avatar = styled.div`
-  width: 3.2rem;
-  height: 3.2rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  background: ${(props) => props.theme.hover};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-  font-weight: 500;
-  color: ${(props) => props.theme.textSecondary};
 `;
 
 const UserName = styled.span`
@@ -110,9 +94,6 @@ const RoleCheckbox = styled.label`
 
 interface UserData {
   id: string;
-  name: string | null;
-  email: string | null;
-  image: string | null;
   roles: string[];
 }
 
@@ -144,8 +125,6 @@ interface BoardOption {
 
 interface Labels {
   title: string;
-  name: string;
-  email: string;
   actions: string;
   delete: string;
   noUsers: string;
@@ -316,19 +295,7 @@ export function AdminUsersContent({
               {users.map((user) => (
                 <Item key={user.id}>
                   <CardUserInfo>
-                    <Avatar>
-                      {user.image ? (
-                        <Image
-                          src={user.image}
-                          alt={user.name || ""}
-                          width={32}
-                          height={32}
-                        />
-                      ) : (
-                        user.name?.charAt(0).toUpperCase() || "?"
-                      )}
-                    </Avatar>
-                    <UserName>{user.name || "Unknown"}</UserName>
+                    <UserName>{user.id}</UserName>
                   </CardUserInfo>
                   <CardRoles>
                     {user.roles.map((role) => (
@@ -364,7 +331,7 @@ export function AdminUsersContent({
               <ModalTitle>{labels.delete}</ModalTitle>
               <p>{labels.confirmDelete}</p>
               <p style={{ marginTop: "0.8rem", fontWeight: 500 }}>
-                {selectedUser.name}
+                {selectedUser.id}
               </p>
               <ModalActions>
                 <SecondaryButton onClick={closeModal} disabled={loading}>
@@ -383,7 +350,7 @@ export function AdminUsersContent({
           <Modal onClick={closeModal}>
             <ModalContent onClick={(e) => e.stopPropagation()}>
               <ModalTitle>{labels.rolesTitle}</ModalTitle>
-              <SelectedName>{selectedUser.name}</SelectedName>
+              <SelectedName>{selectedUser.id}</SelectedName>
 
               <RoleSection>
                 <SectionTitle>{labels.globalRoles}</SectionTitle>

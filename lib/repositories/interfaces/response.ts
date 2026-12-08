@@ -15,14 +15,15 @@ export interface ResponseData {
 }
 
 export interface ResponseWithUser extends ResponseData {
-  user?: { id: string; name: string | null; email?: string | null } | null;
+  user?: { id: string } | null;
   thread?: { id: number; title: string };
 }
 
 export interface AdminResponseFilter {
   username?: string;
   authorId?: string;
-  email?: string;
+  emailHash?: string;
+  userId?: string;
   ip?: string;
 }
 

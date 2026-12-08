@@ -4,9 +4,6 @@ import { authOptions } from "@/lib/auth";
 
 export interface AuthenticatedUser {
   id: string;
-  name?: string | null;
-  email?: string | null;
-  image?: string | null;
 }
 
 export type AuthResult =
@@ -29,12 +26,7 @@ export async function requireAuth(): Promise<AuthResult> {
 
   return {
     authenticated: true,
-    user: {
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      image: session.user.image,
-    },
+    user: { id: session.user.id },
   };
 }
 
@@ -48,10 +40,5 @@ export async function getAuthUser(): Promise<AuthenticatedUser | null> {
     return null;
   }
 
-  return {
-    id: session.user.id,
-    name: session.user.name,
-    email: session.user.email,
-    image: session.user.image,
-  };
+  return { id: session.user.id };
 }

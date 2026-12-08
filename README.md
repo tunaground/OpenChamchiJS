@@ -70,6 +70,7 @@ Vercel 프로젝트 Settings → Environment Variables에서 다음 변수 추�
 | `DIRECT_URL` | PostgreSQL 직접 연결 URL (Prisma 7) | `postgresql://user:pass@host:5432/db` |
 | `NEXTAUTH_URL` | 사이트 URL | `https://your-domain.vercel.app` |
 | `NEXTAUTH_SECRET` | 세션 암호화 키 | `openssl rand -base64 32`로 생성 |
+| `EMAIL_HASH_SECRET` | 이메일 해시 키. 설정 후 바꾸지 말 것 | `openssl rand -hex 32`로 생성 (`+`, `/`, `=`가 없어 따옴표 처리가 도구마다 달라지는 문제를 피함) |
 | `GOOGLE_CLIENT_ID` | Google OAuth Client ID | `xxx.apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth Client Secret | `GOCSPX-xxx` |
 
@@ -198,6 +199,7 @@ DATABASE_URL="postgresql://user:password@localhost:5432/chamchi?schema=public"
 DIRECT_URL="postgresql://user:password@localhost:5432/chamchi?schema=public"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-secret-key"
+EMAIL_HASH_SECRET="your-email-hash-secret"
 GOOGLE_CLIENT_ID="your-google-client-id"
 GOOGLE_CLIENT_SECRET="your-google-client-secret"
 ```

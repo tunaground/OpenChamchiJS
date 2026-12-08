@@ -50,8 +50,12 @@ function buildAdminFilter(filter?: AdminResponseFilter) {
     conditions.authorId = { contains: filter.authorId, mode: "insensitive" };
   }
 
-  if (filter.email) {
-    conditions.user = { email: { contains: filter.email, mode: "insensitive" } };
+  if (filter.emailHash) {
+    conditions.user = { emailHash: filter.emailHash };
+  }
+
+  if (filter.userId) {
+    conditions.userId = filter.userId;
   }
 
   if (filter.ip) {
@@ -283,7 +287,7 @@ export const responseRepository: ResponseRepository = {
     // Build filter conditions
     const deletedFilter = includeDeleted ? Prisma.sql`` : Prisma.sql`AND r.deleted = false`;
 
-    // Build admin filter (username, authorId, email search)
+    // Build admin filter (username, authorId, email hash, user id)
     let adminFilter = Prisma.sql``;
     if (filter?.username) {
       adminFilter = Prisma.sql`${adminFilter} AND r.username ILIKE ${`%${filter.username}%`}`;
@@ -291,8 +295,11 @@ export const responseRepository: ResponseRepository = {
     if (filter?.authorId) {
       adminFilter = Prisma.sql`${adminFilter} AND r."authorId" ILIKE ${`%${filter.authorId}%`}`;
     }
-    if (filter?.email) {
-      adminFilter = Prisma.sql`${adminFilter} AND u.email ILIKE ${`%${filter.email}%`}`;
+    if (filter?.emailHash) {
+      adminFilter = Prisma.sql`${adminFilter} AND u."emailHash" = ${filter.emailHash}`;
+    }
+    if (filter?.userId) {
+      adminFilter = Prisma.sql`${adminFilter} AND r."userId" = ${filter.userId}`;
     }
     if (filter?.ip) {
       adminFilter = Prisma.sql`${adminFilter} AND r.ip ILIKE ${`%${filter.ip}%`}`;
@@ -303,10 +310,10 @@ export const responseRepository: ResponseRepository = {
       ? Prisma.sql`AND (r."createdAt", r.id) < (${new Date(cursor.createdAt)}::timestamp, ${cursor.id})`
       : Prisma.sql``;
 
-    // Use JOIN for email filter, LEFT JOIN otherwise
-    const userJoin = filter?.email
+    // The User table is only needed to look up an email hash
+    const userJoin = filter?.emailHash
       ? Prisma.sql`JOIN "User" u ON r."userId" = u.id`
-      : Prisma.sql`LEFT JOIN "User" u ON r."userId" = u.id`;
+      : Prisma.sql``;
 
     interface RawRow {
       id: string;
@@ -322,9 +329,6 @@ export const responseRepository: ResponseRepository = {
       visible: boolean;
       deleted: boolean;
       createdAt: Date;
-      user_id: string | null;
-      user_name: string | null;
-      user_email: string | null;
       thread_id: number;
       thread_title: string;
     }
@@ -344,9 +348,6 @@ export const responseRepository: ResponseRepository = {
         r.visible,
         r.deleted,
         r."createdAt",
-        u.id as user_id,
-        u.name as user_name,
-        u.email as user_email,
         t.id as thread_id,
         t.title as thread_title
       FROM "Response" r
@@ -378,7 +379,7 @@ export const responseRepository: ResponseRepository = {
       visible: row.visible,
       deleted: row.deleted,
       createdAt: row.createdAt,
-      user: row.user_id ? { id: row.user_id, name: row.user_name, email: row.user_email } : null,
+      user: row.userId ? { id: row.userId } : null,
       thread: { id: row.thread_id, title: row.thread_title },
     }));
 
@@ -428,9 +429,6 @@ export const responseRepository: ResponseRepository = {
       visible: boolean;
       deleted: boolean;
       createdAt: Date;
-      user_id: string | null;
-      user_name: string | null;
-      user_email: string | null;
       thread_id: number;
       thread_title: string;
       window_last_created_at: Date | null;
@@ -474,13 +472,9 @@ export const responseRepository: ResponseRepository = {
           w.visible,
           w.deleted,
           w."createdAt",
-          u.id as user_id,
-          u.name as user_name,
-          u.email as user_email,
           t.id as thread_id,
           t.title as thread_title
         FROM search_window w
-        LEFT JOIN "User" u ON w."userId" = u.id
         JOIN "Thread" t ON w."threadId" = t.id
         WHERE w.content ILIKE ${searchPattern}
         ORDER BY w."createdAt" DESC, w.id DESC
@@ -499,9 +493,6 @@ export const responseRepository: ResponseRepository = {
         r.visible,
         r.deleted,
         r."createdAt",
-        r.user_id,
-        r.user_name,
-        r.user_email,
         r.thread_id,
         r.thread_title,
         wm.last_created_at as window_last_created_at,
@@ -534,7 +525,7 @@ export const responseRepository: ResponseRepository = {
         visible: row.visible,
         deleted: row.deleted,
         createdAt: row.createdAt,
-        user: row.user_id ? { id: row.user_id, name: row.user_name, email: row.user_email } : null,
+        user: row.userId ? { id: row.userId } : null,
         thread: { id: row.thread_id, title: row.thread_title },
       }));
 

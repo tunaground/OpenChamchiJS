@@ -13,6 +13,7 @@
   },
   "login": {
     "title": "로그인",
+    "loggedIn": "로그인되어 있습니다",
     "googleButton": "Google로 로그인"
   },
   "setup": {
@@ -350,6 +351,7 @@
     "searchByUsername": "사용자명",
     "searchByAuthorId": "작성자 ID",
     "searchByEmail": "이메일",
+    "searchByUserId": "사용자 ID",
     "searchByContent": "내용",
     "searchByIp": "IP",
     "ip": "IP",
@@ -424,13 +426,11 @@
   },
   "adminUsers": {
     "title": "사용자 관리",
-    "name": "이름",
-    "email": "이메일",
     "actions": "작업",
     "delete": "삭제",
     "noUsers": "등록된 사용자가 없습니다.",
     "noResults": "검색 결과가 없습니다.",
-    "searchPlaceholder": "이름 또는 이메일로 검색",
+    "searchPlaceholder": "전체 이메일 주소 또는 사용자 ID",
     "searchButton": "검색",
     "confirmDelete": "이 사용자를 삭제하시겠습니까?",
     "cancel": "취소",

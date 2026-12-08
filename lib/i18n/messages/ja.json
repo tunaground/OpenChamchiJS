@@ -13,6 +13,7 @@
   },
   "login": {
     "title": "ログイン",
+    "loggedIn": "ログイン中です",
     "googleButton": "Googleでログイン"
   },
   "setup": {
@@ -350,6 +351,7 @@
     "searchByUsername": "ユーザー名",
     "searchByAuthorId": "投稿者ID",
     "searchByEmail": "メール",
+    "searchByUserId": "ユーザーID",
     "searchByContent": "内容",
     "searchByIp": "IP",
     "ip": "IP",
@@ -424,13 +426,11 @@
   },
   "adminUsers": {
     "title": "ユーザー管理",
-    "name": "名前",
-    "email": "メール",
     "actions": "操作",
     "delete": "削除",
     "noUsers": "ユーザーがいません。",
     "noResults": "検索結果がありません。",
-    "searchPlaceholder": "名前またはメールで検索",
+    "searchPlaceholder": "メールアドレス全体またはユーザーID",
     "searchButton": "検索",
     "confirmDelete": "このユーザーを削除しますか？",
     "cancel": "キャンセル",

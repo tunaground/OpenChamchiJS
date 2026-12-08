@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { hashEmail } from "@/lib/auth/email-hash";
 import { createResponseService } from "@/lib/services/response";
 import { RoleService } from "@/lib/services/role";
 import { ResponseRepository, ResponseData } from "@/lib/repositories/interfaces/response";
@@ -390,6 +391,111 @@ describe("ResponseService", () => {
         limit: 5,
         filter,
       });
+    });
+  });
+
+  describe("findByBoardId search", () => {
+    const originalSecret = process.env.EMAIL_HASH_SECRET;
+
+    afterEach(() => {
+      if (originalSecret === undefined) {
+        delete process.env.EMAIL_HASH_SECRET;
+      } else {
+        process.env.EMAIL_HASH_SECRET = originalSecret;
+      }
+    });
+
+    const setup = () => {
+      const mockResponseRepo = createMockResponseRepo();
+      mockResponseRepo.findByBoardIdCursor.mockResolvedValue({
+        data: [],
+        hasMore: false,
+        nextCursor: null,
+      });
+      const service = createResponseService({
+        responseRepository: mockResponseRepo,
+        threadRepository: createMockThreadRepo(),
+        boardRepository: createMockBoardRepo(),
+        roleService: createMockRoleService(),
+      });
+      return { service, mockResponseRepo };
+    };
+
+    it("hashes an email search", async () => {
+      process.env.EMAIL_HASH_SECRET = "test-secret";
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "email", search: " User@Example.com " });
+
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: { emailHash: hashEmail("user@example.com") } })
+      );
+    });
+
+    it("passes a user id search through trimmed", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "userId", search: " cm123 " });
+
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: { userId: "cm123" } })
+      );
+    });
+
+    it("treats a whitespace-only email search as no search", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "email", search: "   " });
+
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: undefined })
+      );
+    });
+
+    it("treats a whitespace-only user id search as no search", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "userId", search: "   " });
+
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: undefined })
+      );
+    });
+
+    it("treats a whitespace-only content search as no search", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "content", search: "   " });
+
+      expect(mockResponseRepo.findByBoardIdChunked).not.toHaveBeenCalled();
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: undefined })
+      );
+    });
+
+    it("rejects an email search when EMAIL_HASH_SECRET is not set", async () => {
+      delete process.env.EMAIL_HASH_SECRET;
+      const { service } = setup();
+
+      await expect(
+        service.findByBoardId("free", { searchType: "email", search: "user@example.com" })
+      ).rejects.toThrow("EMAIL_HASH_SECRET is not set");
+    });
+
+    it("keeps username searches as they were", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await service.findByBoardId("free", { searchType: "username", search: "abc" });
+
+      expect(mockResponseRepo.findByBoardIdCursor).toHaveBeenCalledWith(
+        "free",
+        expect.objectContaining({ filter: { username: "abc" } })
+      );
     });
   });
 

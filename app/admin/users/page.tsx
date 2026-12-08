@@ -34,9 +34,6 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       key={`${page}-${search ?? ""}`}
       users={result.data.map((user) => ({
         id: user.id,
-        name: user.name,
-        email: user.email,
-        image: user.image,
         roles: user.roles,
       }))}
       pagination={result.pagination}
@@ -55,8 +52,6 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       boards={boards.map((board) => ({ id: board.id, name: board.name }))}
       labels={{
         title: t("title"),
-        name: t("name"),
-        email: t("email"),
         actions: t("actions"),
         delete: t("delete"),
         noUsers: t("noUsers"),

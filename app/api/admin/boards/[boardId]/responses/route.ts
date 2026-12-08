@@ -56,7 +56,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     username: response.username,
     authorId: response.authorId,
     userId: response.userId,
-    userName: response.user?.name ?? null,
     ip: response.ip,
     country: getCountryCode(response.ip),
     content: response.content,
