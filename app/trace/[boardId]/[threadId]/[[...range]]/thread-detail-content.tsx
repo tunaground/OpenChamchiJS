@@ -337,6 +337,8 @@ interface Labels {
   cancel: string;
   confirm: string;
   invalidPassword: string;
+  serverBusy: string;
+  requestFailed: string;
   manageResponses: string;
   manageModalTitle: string;
   manageModalDescription: string;
@@ -901,13 +903,20 @@ export function ThreadDetailContent({
         setManageUnlocked(true);
         setManageUnlockedByAdmin(false); // Password-based unlock
       } else {
-        setManageError(labels.invalidPassword);
+        // 429: the server turned the password check away, the password may be right
+        setManageError(res.status === 429 ? labels.serverBusy : labels.invalidPassword);
       }
     } catch (e) {
       setManageError(`Network error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLoadingResponses(false);
     }
+  };
+
+  // A management request that did not go through. 429 means the server turned
+  // the password check away because too many were waiting.
+  const notifyFailure = (res: Response) => {
+    showToast(res.status === 429 ? labels.serverBusy : labels.requestFailed);
   };
 
   const toggleVisibility = async (responseId: string, currentVisible: boolean) => {
@@ -938,6 +947,8 @@ export function ThreadDetailContent({
         );
         // Refresh the page to update main view
         router.refresh();
+      } else {
+        notifyFailure(res);
       }
     } finally {
       setTogglingId(null);
@@ -977,36 +988,43 @@ export function ThreadDetailContent({
     setLastSelectedIndex(null);
   };
 
+  // One request for the whole selection: the server checks the password
+  // (or permission) once instead of once per response.
+  const setSelectedVisible = async (visible: boolean) => {
+    const ids = Array.from(selectedResponseIds);
+    // If unlocked by admin, use admin API (no password needed)
+    // Otherwise, use password-based API
+    const body = manageUnlockedByAdmin
+      ? { ids, visible }
+      : { ids, visible, password: managePassword };
+
+    const res = await fetch(
+      `/api/boards/${thread.boardId}/threads/${thread.id}/responses`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    );
+    if (!res.ok) {
+      notifyFailure(res);
+      return;
+    }
+
+    // Update local state
+    const changed = new Set(ids);
+    setAllResponses((prev) =>
+      prev.map((r) => (changed.has(r.id) && r.seq !== 0 ? { ...r, visible } : r))
+    );
+    setSelectedResponseIds(new Set());
+    router.refresh();
+  };
+
   const handleBulkHide = async () => {
     if (selectedResponseIds.size === 0) return;
     setBulkDeleting(true);
     try {
-      // If unlocked by admin, use admin API (no password needed)
-      // Otherwise, use password-based API
-      const body = manageUnlockedByAdmin
-        ? { visible: false }
-        : { password: managePassword, visible: false };
-
-      const hidePromises = Array.from(selectedResponseIds).map((id) =>
-        fetch(
-          `/api/boards/${thread.boardId}/threads/${thread.id}/responses/${id}`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        )
-      );
-      await Promise.all(hidePromises);
-
-      // Update local state
-      setAllResponses((prev) =>
-        prev.map((r) =>
-          selectedResponseIds.has(r.id) ? { ...r, visible: false } : r
-        )
-      );
-      setSelectedResponseIds(new Set());
-      router.refresh();
+      await setSelectedVisible(false);
     } finally {
       setBulkDeleting(false);
     }
@@ -1016,29 +1034,7 @@ export function ThreadDetailContent({
     if (selectedResponseIds.size === 0) return;
     setBulkShowing(true);
     try {
-      const body = manageUnlockedByAdmin
-        ? { visible: true }
-        : { password: managePassword, visible: true };
-
-      const showPromises = Array.from(selectedResponseIds).map((id) =>
-        fetch(
-          `/api/boards/${thread.boardId}/threads/${thread.id}/responses/${id}`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        )
-      );
-      await Promise.all(showPromises);
-
-      setAllResponses((prev) =>
-        prev.map((r) =>
-          selectedResponseIds.has(r.id) ? { ...r, visible: true } : r
-        )
-      );
-      setSelectedResponseIds(new Set());
-      router.refresh();
+      await setSelectedVisible(true);
     } finally {
       setBulkShowing(false);
     }
@@ -1076,6 +1072,8 @@ export function ThreadDetailContent({
         });
         setSelectedResponseIds(new Set());
         showToast(labels.ban);
+      } else {
+        notifyFailure(res);
       }
     } finally {
       setBulkBanning(false);
@@ -1092,27 +1090,34 @@ export function ThreadDetailContent({
         if (response) authorIdSet.add(response.authorId);
       }
 
-      const headers: Record<string, string> = {};
-      if (managePassword) {
-        headers["X-Thread-Password"] = btoa(encodeURIComponent(managePassword));
-      }
-
-      const deletePromises: Promise<Response>[] = [];
+      const banIds: string[] = [];
       const authorIdsToRemove: string[] = [];
       for (const authorId of authorIdSet) {
         const banId = bannedAuthorIds.get(authorId);
         if (banId) {
           authorIdsToRemove.push(authorId);
-          deletePromises.push(
-            fetch(
-              `/api/boards/${thread.boardId}/threads/${thread.id}/bans/${banId}`,
-              { method: "DELETE", headers }
-            )
-          );
+          banIds.push(banId);
         }
       }
+      if (banIds.length === 0) {
+        setSelectedResponseIds(new Set());
+        return;
+      }
 
-      await Promise.all(deletePromises);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (managePassword) {
+        headers["X-Thread-Password"] = btoa(encodeURIComponent(managePassword));
+      }
+
+      // One request for the whole selection
+      const res = await fetch(
+        `/api/boards/${thread.boardId}/threads/${thread.id}/bans`,
+        { method: "DELETE", headers, body: JSON.stringify({ banIds }) }
+      );
+      if (!res.ok) {
+        notifyFailure(res);
+        return;
+      }
 
       setBannedAuthorIds((prev) => {
         const map = new Map(prev);
@@ -1149,6 +1154,8 @@ export function ThreadDetailContent({
         }
         return map;
       });
+    } else {
+      notifyFailure(res);
     }
   };
 
@@ -1169,6 +1176,8 @@ export function ThreadDetailContent({
         map.delete(authorId);
         return map;
       });
+    } else {
+      notifyFailure(res);
     }
   };
 

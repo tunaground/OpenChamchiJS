@@ -220,6 +220,8 @@
     "cancel": "취소",
     "confirm": "삭제",
     "invalidPassword": "비밀번호가 틀립니다.",
+    "serverBusy": "요청이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "requestFailed": "처리하지 못했습니다. 다시 시도해 주세요.",
     "manageResponses": "답글 관리",
     "manageModalTitle": "답글 관리",
     "manageModalDescription": "답글을 관리하려면 주제글 비밀번호를 입력하세요.",

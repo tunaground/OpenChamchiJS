@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { hashEmail } from "@/lib/auth/email-hash";
 import { createResponseService } from "@/lib/services/response";
+import { passwordGate } from "@/lib/auth/password-gate";
 import { RoleService } from "@/lib/services/role";
 import { ResponseRepository, ResponseData } from "@/lib/repositories/interfaces/response";
 import { ThreadRepository, ThreadData } from "@/lib/repositories/interfaces/thread";
@@ -13,6 +14,8 @@ const mockedBcrypt = bcrypt as jest.Mocked<typeof bcrypt>;
 describe("ResponseService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // A password verified in one test must not be remembered in the next
+    passwordGate.reset();
     mockedBcrypt.compare.mockImplementation((password: string, hash: string) =>
       Promise.resolve(hash === `hashed_${password}`)
     );
@@ -80,6 +83,7 @@ describe("ResponseService", () => {
     findByBoardIdChunked: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    setVisibleMany: jest.fn(),
     delete: jest.fn(),
     countByThreadId: jest.fn(),
   });
@@ -922,6 +926,92 @@ describe("ResponseService", () => {
       await expect(
         service.delete("u1", "response-1", undefined)
       ).resolves.not.toThrow();
+    });
+  });
+
+  describe("setVisibleMany", () => {
+    const setup = (roleOverrides: Partial<jest.Mocked<RoleService>> = {}) => {
+      const mockResponseRepo = createMockResponseRepo();
+      const mockThreadRepo = createMockThreadRepo();
+      mockThreadRepo.findById.mockResolvedValue(mockThread);
+      mockResponseRepo.setVisibleMany.mockResolvedValue(3);
+      const service = createResponseService({
+        responseRepository: mockResponseRepo,
+        threadRepository: mockThreadRepo,
+        boardRepository: createMockBoardRepo(),
+        roleService: createMockRoleService(roleOverrides),
+      });
+      return { service, mockResponseRepo, mockThreadRepo };
+    };
+
+    it("checks the thread password once for any number of responses", async () => {
+      const { service, mockResponseRepo } = setup();
+      const ids = Array.from({ length: 1000 }, (_, i) => `r-${i}`);
+
+      const result = await service.setVisibleMany(
+        { password: "thread-password" },
+        1,
+        ids,
+        false
+      );
+
+      expect(result).toEqual({ count: 3 });
+      expect(mockedBcrypt.compare).toHaveBeenCalledTimes(1);
+      expect(mockResponseRepo.setVisibleMany).toHaveBeenCalledTimes(1);
+      expect(mockResponseRepo.setVisibleMany).toHaveBeenCalledWith(1, ids, false);
+    });
+
+    it("rejects a wrong password without touching responses", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await expect(
+        service.setVisibleMany({ password: "wrong" }, 1, ["r-1"], false)
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(mockResponseRepo.setVisibleMany).not.toHaveBeenCalled();
+    });
+
+    it("lets a board admin through without a password check", async () => {
+      const { service, mockResponseRepo } = setup({
+        canManageBoard: jest.fn().mockResolvedValue(true),
+      });
+
+      await service.setVisibleMany({ userId: "u1" }, 1, ["r-1"], true);
+
+      expect(mockedBcrypt.compare).not.toHaveBeenCalled();
+      expect(mockResponseRepo.setVisibleMany).toHaveBeenCalledWith(1, ["r-1"], true);
+    });
+
+    it("rejects a user who cannot manage the board", async () => {
+      const { service, mockResponseRepo } = setup();
+
+      await expect(
+        service.setVisibleMany({ userId: "u1" }, 1, ["r-1"], false)
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(mockResponseRepo.setVisibleMany).not.toHaveBeenCalled();
+    });
+
+    it("throws NOT_FOUND for a missing or deleted thread", async () => {
+      const { service, mockThreadRepo } = setup();
+      mockThreadRepo.findById.mockResolvedValue({ ...mockThread, deleted: true });
+
+      await expect(
+        service.setVisibleMany({ password: "thread-password" }, 1, ["r-1"], false)
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it("answers TOO_MANY_REQUESTS when the password gate is full", async () => {
+      const { service, mockResponseRepo } = setup();
+      // Never-settling comparisons fill the queue
+      mockedBcrypt.compare.mockImplementation(() => new Promise<boolean>(() => {}));
+      for (let i = 0; i < 10; i++) {
+        void service.setVisibleMany({ password: `guess-${i}` }, 1, ["r-1"], false).catch(() => {});
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+
+      await expect(
+        service.setVisibleMany({ password: "one-more" }, 1, ["r-1"], false)
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      expect(mockResponseRepo.setVisibleMany).not.toHaveBeenCalled();
     });
   });
 });

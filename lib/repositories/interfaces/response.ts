@@ -125,6 +125,12 @@ export interface ResponseRepository {
   ): Promise<ContentSearchResult>;
   create(data: CreateResponseInput): Promise<ResponseData>;
   update(id: string, data: UpdateResponseInput): Promise<ResponseData>;
+  /**
+   * Show or hide many responses of one thread in a single statement.
+   * The thread body (seq 0) and deleted responses are left alone.
+   * @returns how many responses changed hands
+   */
+  setVisibleMany(threadId: number, ids: string[], visible: boolean): Promise<number>;
   delete(id: string): Promise<ResponseData>;
   countByThreadId(threadId: number): Promise<number>;
 }

@@ -74,6 +74,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - **Prisma Client** - Import from `@/lib/prisma` (singleton pattern with PrismaPg adapter for Prisma 7)
 - **Auth config** - Import `authOptions` from `@/lib/auth`
 - **Role check** - Use `roleService.isAdmin(userId)` / `roleService.canManageBoard(userId, boardId)` from `@/lib/services/role`
+- **Thread password check** - Never call `bcrypt.compare` directly: it runs on the main thread and a burst of them freezes the site. Use `passwordGate.verify()` from `@/lib/auth/password-gate` (one at a time with an equal rest after each, success cached 5 min, in-flight dedupe, 429 past 10 waiting), or `requireThreadPassword()` from `@/lib/api/thread-password` for the `X-Thread-Password` header
 - **CSRF protection** - State-changing API endpoints use `validateOrigin()` from `@/lib/api/csrf`
 - **Error handling** - Services throw `ServiceError` with typed codes, API routes use `handleServiceError()` to map to HTTP status
 - **Validation** - Use Zod schemas from `@/lib/schemas` for input validation with control character sanitization
@@ -145,10 +146,11 @@ npx prisma studio      # Open Prisma Studio GUI
 
 #### Responses
 - `GET/POST .../threads/[threadId]/responses` - 응답 목록/생성 (FormData 지원, 파일 업로드)
+- `PATCH .../threads/[threadId]/responses` - 응답 일괄 숨김/복구 (`{ ids, visible, password? }`, 권한 또는 비밀번호를 1회만 검증). 여러 건은 단건 PUT 반복 대신 이걸 사용: 비밀번호 검증(`bcryptjs`)은 메인 스레드에서 돌아 건수만큼 반복하면 서버가 멈춤
 - `GET/PUT/DELETE .../responses/[responseId]` - 응답 상세/수정/삭제
 
 #### Thread Bans
-- `GET/POST .../threads/[threadId]/bans` - 차단 목록/일괄 생성
+- `GET/POST/DELETE .../threads/[threadId]/bans` - 차단 목록/일괄 생성/일괄 해제 (`{ banIds }`)
 - `DELETE .../threads/[threadId]/bans/[banId]` - 차단 해제
 
 #### Notices

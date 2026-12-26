@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { passwordGate, isPasswordGateBusy } from "@/lib/auth/password-gate";
 import { hashEmail } from "@/lib/auth/email-hash";
 import {
   roleService as defaultRoleService,
@@ -83,6 +83,16 @@ export interface ResponseService {
     password: string,
     data: { visible?: boolean }
   ): Promise<ResponseData>;
+  /**
+   * Show or hide many responses of one thread at once. The caller is checked
+   * once (board permission or the thread password), however many ids there are.
+   */
+  setVisibleMany(
+    auth: { userId: string } | { password: string },
+    threadId: number,
+    ids: string[],
+    visible: boolean
+  ): Promise<{ count: number }>;
   delete(
     userId: string | null,
     id: string,
@@ -100,6 +110,17 @@ interface ResponseServiceDeps {
 export function createResponseService(deps: ResponseServiceDeps): ResponseService {
   const { responseRepository, threadRepository, boardRepository, roleService } = deps;
 
+  async function comparePassword(password: string, hash: string): Promise<boolean> {
+    try {
+      return await passwordGate.verify(password, hash);
+    } catch (error) {
+      if (isPasswordGateBusy(error)) {
+        throw new ResponseServiceError("Too many requests", "TOO_MANY_REQUESTS");
+      }
+      throw error;
+    }
+  }
+
   async function verifyThreadPassword(
     threadId: number,
     password?: string
@@ -107,7 +128,7 @@ export function createResponseService(deps: ResponseServiceDeps): ResponseServic
     if (!password) return false;
     const thread = await threadRepository.findById(threadId);
     if (!thread) return false;
-    return bcrypt.compare(password, thread.password);
+    return comparePassword(password, thread.password);
   }
 
   return {
@@ -417,6 +438,38 @@ export function createResponseService(deps: ResponseServiceDeps): ResponseServic
       invalidateCache(CACHE_TAGS.responses(response.threadId));
 
       return result;
+    },
+
+    async setVisibleMany(
+      auth: { userId: string } | { password: string },
+      threadId: number,
+      ids: string[],
+      visible: boolean
+    ): Promise<{ count: number }> {
+      const thread = await threadRepository.findById(threadId);
+      if (!thread || thread.deleted) {
+        throw new ResponseServiceError("Thread not found", "NOT_FOUND");
+      }
+
+      if ("userId" in auth) {
+        const hasPermission = await roleService.canManageBoard(auth.userId, thread.boardId);
+        if (!hasPermission) {
+          throw new ResponseServiceError("Permission denied", "FORBIDDEN");
+        }
+      } else {
+        // One password check for the whole batch
+        const passwordValid = await comparePassword(auth.password, thread.password);
+        if (!passwordValid) {
+          throw new ResponseServiceError("Invalid password", "FORBIDDEN");
+        }
+      }
+
+      const count = await responseRepository.setVisibleMany(threadId, ids, visible);
+
+      invalidateCache(CACHE_TAGS.responses(threadId));
+      invalidateCache(CACHE_TAGS.thread(threadId));
+
+      return { count };
     },
 
     async delete(

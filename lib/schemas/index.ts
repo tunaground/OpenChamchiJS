@@ -123,6 +123,19 @@ export const deleteResponseSchema = z.object({
   password: z.string().max(256).optional(),
 });
 
+// One request for a whole selection (a thread holds at most a few thousand responses)
+const bulkIdsSchema = z.array(z.string().min(1).max(64)).min(1).max(10000);
+
+export const bulkResponseVisibilitySchema = z.object({
+  ids: bulkIdsSchema,
+  visible: z.boolean(),
+  password: z.string().max(256).optional(),
+});
+
+export const bulkDeleteBansSchema = z.object({
+  banIds: bulkIdsSchema,
+});
+
 // Notice schemas
 export const createNoticeSchema = z.object({
   title: sanitizedTrimmedString.pipe(z.string().min(1).max(200)),

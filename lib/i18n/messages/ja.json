@@ -220,6 +220,8 @@
     "cancel": "キャンセル",
     "confirm": "削除",
     "invalidPassword": "パスワードが正しくありません。",
+    "serverBusy": "リクエストが集中しているため処理できませんでした。しばらくしてからもう一度お試しください。",
+    "requestFailed": "処理できませんでした。もう一度お試しください。",
     "manageResponses": "レス管理",
     "manageModalTitle": "レス管理",
     "manageModalDescription": "レスを管理するにはスレッドのパスワードを入力してください。",

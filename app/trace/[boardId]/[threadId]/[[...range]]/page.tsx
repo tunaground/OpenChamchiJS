@@ -176,6 +176,8 @@ export default async function ThreadDetailPage({ params, searchParams }: Props) 
           cancel: t("cancel"),
           confirm: t("confirm"),
           invalidPassword: t("invalidPassword"),
+          serverBusy: t("serverBusy"),
+          requestFailed: t("requestFailed"),
           manageResponses: t("manageResponses"),
           manageModalTitle: t("manageModalTitle"),
           manageModalDescription: t("manageModalDescription"),

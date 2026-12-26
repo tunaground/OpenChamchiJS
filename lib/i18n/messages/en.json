@@ -220,6 +220,8 @@
     "cancel": "Cancel",
     "confirm": "Delete",
     "invalidPassword": "Invalid password.",
+    "serverBusy": "The server is busy. Please try again in a moment.",
+    "requestFailed": "The request could not be completed. Please try again.",
     "manageResponses": "Manage Responses",
     "manageModalTitle": "Manage Responses",
     "manageModalDescription": "Enter the thread password to manage responses.",

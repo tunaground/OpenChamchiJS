@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Hiding, restoring or unbanning many responses at once in a thread's response management no longer stalls the whole site. The selection used to go out as one request per response, each making the server check the thread password again; with a thousand responses selected the server was busy for minutes and other visitors got 504 errors. The selection now goes out as a single request (`PATCH .../responses`, `DELETE .../bans`) and the password is checked once
+- A burst of requests carrying a thread password (scripted, or from a page opened before this update) can no longer freeze the site. Password checks now run one at a time with a pause after each so other requests get through, a correct password is remembered for five minutes, identical checks share one comparison, and when more than 10 are waiting the rest get a 429 ("The server is busy") with `Retry-After: 2` instead of piling up
+- Response management says so when hiding, restoring, banning or unbanning fails, instead of doing nothing (a bulk action that failed used to look as if it had worked)
+
 ## [0.6.0] - 2026-12-08
 
 ### Added

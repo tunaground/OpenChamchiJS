@@ -43,4 +43,12 @@ export const threadBanRepository: ThreadBanRepository = {
       data: { active: false },
     });
   },
+
+  async deleteMany(threadId: number, ids: string[]): Promise<number> {
+    const result = await prisma.threadBan.updateMany({
+      where: { id: { in: ids }, threadId, active: true },
+      data: { active: false },
+    });
+    return result.count;
+  },
 };
