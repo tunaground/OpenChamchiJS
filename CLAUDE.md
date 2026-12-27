@@ -64,6 +64,7 @@ npx prisma studio      # Open Prisma Studio GUI
 - `ws-server/` - Standalone WebSocket server (Node.js, separate Docker image)
 - `deploy/` - Docker Compose, Swarm config, deploy/setup scripts
 - `__tests__/` - Jest unit tests (mirrors lib/ structure)
+- `docs/IMPROVEMENTS.md` - 개선 예정 노트. 작업 중 범위 밖의 문제를 발견하면 여기에 추가하고, 고치면 완료 항목으로 옮김 (쓰는 법은 파일 상단). 고치기 전의 보안 문제는 공개 저장소이므로 적지 않음
 - `proxy.ts` - Next.js 16 middleware (`/dashboard` auth redirect only; `/admin` gating lives in `app/admin/layout.tsx`)
 
 ### Conventions
