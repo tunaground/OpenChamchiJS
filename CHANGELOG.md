@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pull requests from this repository that change `ws-server/` now build the WebSocket server image too, tagged `pr-<number>` and the commit sha, like the web image. The ws image's `latest` tag is now set only from `main` (it used to be set by every build of that workflow, including manual runs on other branches)
 - The Swarm `ws` service is updated stop-first instead of start-first. Its channels live in memory, so while two instances ran side by side during an update, responses published to one never reached clients connected to the other. Chat reconnects within a few seconds and fetches what it missed. A running stack may need `docker service update --update-order stop-first --rollback-order stop-first chamchi_ws` once
 
 ### Fixed
