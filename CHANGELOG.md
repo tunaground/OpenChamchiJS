@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pull requests from this repository that change `ws-server/` now build the WebSocket server image too, tagged `pr-<number>` and the commit sha, like the web image. The ws image's `latest` tag is now set only from `main` (it used to be set by every build of that workflow, including manual runs on other branches)
+- The Swarm `ws` service is updated stop-first instead of start-first. Its channels live in memory, so while two instances ran side by side during an update, responses published to one never reached clients connected to the other. Chat reconnects within a few seconds and fetches what it missed. A running stack may need `docker service update --update-order stop-first --rollback-order stop-first chamchi_ws` once
+
 ### Fixed
 
 - Hiding, restoring or unbanning many responses at once in a thread's response management no longer stalls the whole site. The selection used to go out as one request per response, each making the server check the thread password again; with a thousand responses selected the server was busy for minutes and other visitors got 504 errors. The selection now goes out as a single request (`PATCH .../responses`, `DELETE .../bans`) and the password is checked once
 - A burst of requests carrying a thread password (scripted, or from a page opened before this update) can no longer freeze the site. Password checks now run one at a time with a pause after each so other requests get through, a correct password is remembered for five minutes, identical checks share one comparison, and when more than 10 are waiting the rest get a 429 ("The server is busy") with `Retry-After: 2` instead of piling up
 - Response management says so when hiding, restoring, banning or unbanning fails, instead of doing nothing (a bulk action that failed used to look as if it had worked)
+- Chat mode no longer leaves a response out in the middle (for example showing 794 right after 792). A response could go missing when the connection dropped for a moment, when two responses were written almost at once and arrived in the wrong order, in the instant between loading the page and subscribing, or when the realtime server missed a publish, and it stayed missing until the page was reloaded. The page now keeps track of how far it has checked with the server and fetches whatever the live channel did not deliver: after connecting and reconnecting, when a response arrives without the one before it, when you come back to the tab or the network returns, after you post, and once a minute
+- In chat mode your own response shows even when the realtime server is unreachable
+- The WebSocket connection keeps retrying after a failed attempt (3s, doubling up to 30s) instead of giving up when the network was still down at the first retry, and a page with chat mode and the user counter opens one connection instead of up to three
+- Turning chat mode off no longer stops the thread's user counter
+- Posting a response no longer waits indefinitely when the WebSocket server does not answer: the publish gives up after 3 seconds and is tried once more
 
 ## [0.6.0] - 2026-12-08
 

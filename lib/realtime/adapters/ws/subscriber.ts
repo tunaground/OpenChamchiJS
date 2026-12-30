@@ -7,9 +7,12 @@ interface PendingPresenceGet {
   reject: (error: Error) => void;
 }
 
+const RECONNECT_MIN_DELAY = 3000;
+const RECONNECT_MAX_DELAY = 30000;
+
 export class WsSubscriber implements RealtimeSubscriber {
   private ws: WebSocket | null = null;
-  private connectionCallback: ((connected: boolean) => void) | null = null;
+  private connectionListeners: Set<(connected: boolean) => void> = new Set();
   private subscriptions: Map<string, Map<string, (data: unknown) => void>> = new Map();
   private presenceCallbacks: Map<string, (count: number) => void> = new Map();
   private pendingPresenceGets: Map<string, PendingPresenceGet[]> = new Map();
@@ -18,6 +21,8 @@ export class WsSubscriber implements RealtimeSubscriber {
   private wsUrl: string;
   private tokenUrl: string;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectDelay = RECONNECT_MIN_DELAY;
+  private connecting: Promise<void> | null = null;
   private _connected = false;
   private shouldReconnect = false;
 
@@ -26,43 +31,68 @@ export class WsSubscriber implements RealtimeSubscriber {
     this.tokenUrl = tokenUrl;
   }
 
-  async connect(): Promise<void> {
-    if (this.ws) return;
-
+  /**
+   * Open the connection. Callers share one attempt: the subscriber is a
+   * singleton used by several hooks that all connect when the page mounts.
+   * A failed attempt rejects, and is retried in the background until
+   * disconnect() is called.
+   */
+  connect(): Promise<void> {
     this.shouldReconnect = true;
-
-    // Fetch token
-    const res = await fetch(this.tokenUrl);
-    if (!res.ok) {
-      throw new Error(`Failed to get WS token: ${res.status}`);
+    if (this._connected) return Promise.resolve();
+    if (!this.connecting) {
+      this.connecting = this.open().finally(() => {
+        this.connecting = null;
+      });
     }
-    const { token } = await res.json();
+    return this.connecting;
+  }
+
+  private async open(): Promise<void> {
+    let token: string;
+    try {
+      const res = await fetch(this.tokenUrl);
+      if (!res.ok) {
+        throw new Error(`Failed to get WS token: ${res.status}`);
+      }
+      ({ token } = await res.json());
+    } catch (err) {
+      // No socket was opened, so no close event will follow to retry from
+      this.scheduleReconnect();
+      throw err;
+    }
+
+    if (!this.shouldReconnect) {
+      throw new Error("Disconnected while connecting");
+    }
 
     return new Promise<void>((resolve, reject) => {
-      const url = `${this.wsUrl}?token=${token}`;
-      this.ws = new WebSocket(url);
+      const ws = new WebSocket(`${this.wsUrl}?token=${token}`);
+      this.ws = ws;
 
-      this.ws.onopen = () => {
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
         this._connected = true;
-        this.connectionCallback?.(true);
+        this.reconnectDelay = RECONNECT_MIN_DELAY;
+        // Restore subscriptions before telling listeners, so what they fetch
+        // next overlaps with what the channel delivers from here on
         this.replayState();
+        this.notifyConnection(true);
         resolve();
       };
 
-      this.ws.onclose = () => {
+      ws.onclose = () => {
+        // A no-op if the socket had opened
+        reject(new Error("WebSocket connection failed"));
+        if (this.ws !== ws) return; // closed by disconnect()
+        const wasConnected = this._connected;
         this._connected = false;
         this.ws = null;
-        this.connectionCallback?.(false);
+        if (wasConnected) this.notifyConnection(false);
         this.scheduleReconnect();
       };
 
-      this.ws.onerror = () => {
-        if (!this._connected) {
-          reject(new Error("WebSocket connection failed"));
-        }
-      };
-
-      this.ws.onmessage = (event) => {
+      ws.onmessage = (event) => {
         this.handleMessage(event.data);
       };
     });
@@ -74,15 +104,17 @@ export class WsSubscriber implements RealtimeSubscriber {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
-    }
+    this.reconnectDelay = RECONNECT_MIN_DELAY;
+    const ws = this.ws;
+    this.ws = null;
+    ws?.close();
+    const wasConnected = this._connected;
     this._connected = false;
     this.subscriptions.clear();
     this.presenceCallbacks.clear();
     this.subscribedChannels.clear();
     this.presenceChannels.clear();
+    if (wasConnected) this.notifyConnection(false);
   }
 
   subscribe(channel: string, event: string, callback: (data: unknown) => void): void {
@@ -100,8 +132,11 @@ export class WsSubscriber implements RealtimeSubscriber {
     this.send({ type: "unsubscribe", channel });
   }
 
-  onConnectionChange(callback: (connected: boolean) => void): void {
-    this.connectionCallback = callback;
+  onConnectionChange(callback: (connected: boolean) => void): () => void {
+    this.connectionListeners.add(callback);
+    return () => {
+      this.connectionListeners.delete(callback);
+    };
   }
 
   isConnected(): boolean {
@@ -210,18 +245,29 @@ export class WsSubscriber implements RealtimeSubscriber {
     }
   }
 
+  private notifyConnection(connected: boolean): void {
+    for (const listener of [...this.connectionListeners]) {
+      listener(connected);
+    }
+  }
+
+  /**
+   * Retry in the background, backing off from 3s to 30s. Every failure comes
+   * back here (token request or socket), so retrying only stops on disconnect().
+   */
   private scheduleReconnect(): void {
     if (!this.shouldReconnect) return;
     if (this.reconnectTimer) return;
 
-    this.reconnectTimer = setTimeout(async () => {
+    const delay = this.reconnectDelay;
+    this.reconnectDelay = Math.min(delay * 2, RECONNECT_MAX_DELAY);
+
+    this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (!this.shouldReconnect) return;
-      try {
-        await this.connect();
-      } catch {
-        // Will retry on next close
-      }
-    }, 3000);
+      this.connect().catch(() => {
+        // open() has already scheduled the next attempt
+      });
+    }, delay);
   }
 }

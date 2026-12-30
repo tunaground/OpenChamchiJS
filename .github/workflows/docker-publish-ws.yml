@@ -5,10 +5,21 @@ on:
     branches: [main, feat/docker-cloudfront]
     paths:
       - 'ws-server/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ws-server/**'
   workflow_dispatch:
+
+# A newer push to the same PR/branch cancels the build in progress
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-push:
+    # Fork PRs get a read-only token and cannot push to GHCR
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       packages: write
@@ -16,7 +27,10 @@ jobs:
     with:
       image: tunaground/openchamchijs-ws-server
       context: ./ws-server
+      # push: <branch>, latest (default branch only), <sha>
+      # pull_request: pr-<number>, <sha>
       tags: |
-        type=raw,value={{branch}}
-        type=raw,value=latest
+        type=ref,event=branch
+        type=ref,event=pr
+        type=raw,value=latest,enable={{is_default_branch}}
         type=sha,prefix=

@@ -569,9 +569,8 @@ export function ResponseFormSection({
         setAttachmentFile(null);
         // Back to the responses to see the new one; the inline form stays
         if (fullscreen) closeFullscreen();
-        if (!responseOptions.chatMode) {
-          onSubmitSuccess();
-        }
+        // In chat mode too: the realtime channel may not deliver our own response
+        onSubmitSuccess();
       } else {
         let errorMessage = labels.unknownError;
         try {
